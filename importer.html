@@ -8,6 +8,8 @@
  <link rel="stylesheet" href="assets/css/global.css">
  <link rel="stylesheet" href="assets/css/academy.css">
  <link rel="stylesheet" href="assets/css/importer.css?v=20261103-originaledit-1">
+ <link rel="stylesheet" href="assets/css/home-backdrop.css?v=5.10">
+ <link rel="stylesheet" href="assets/css/admin-workspace.css?v=5.11">
 <link rel="icon" type="image/svg+xml" sizes="any" href="assets/icons/academia-cfop.svg?v=20261031-1">
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -15,54 +17,33 @@
  <header class="importer-header">
   <a href="studio.html?page=profile" aria-label="Voltar ao Studio">← Voltar</a>
   <strong>Academia CFOP <small>Gerenciador de bibliotecas</small></strong>
-  <a href="#hub-defaults">Biblioteca principal</a>
+  <span class="admin-header-spacer"></span>
  </header>
  <main class="importer-main">
   <section class="importer-hero">
-   <span>ACESSO DO ADMINISTRADOR</span>
+   
    <h1>Bibliotecas</h1>
-   <p>Gerencie suas bibliotecas de F2L, OLL e PLL em um único lugar: edite casos salvos, organize imagens e escolha qual versão abre para todos.</p>
-   <nav class="importer-hub-nav" aria-label="Seções da configuração de bibliotecas">
-    <a href="#hub-libraries"><span>01</span> Minhas bibliotecas</a>
-    <a href="#hub-defaults"><span>02</span> Base principal</a>
-    <a href="#hub-cases"><span>03</span> Editar casos</a>
-    <a href="#hub-pdf"><span>04</span> Importar PDF</a>
-   </nav>
+   
+   <nav class="admin-library-tabs" aria-label="Seções de bibliotecas"><button type="button" data-hub-tab="libraries" aria-pressed="true">Bibliotecas</button><button type="button" data-hub-tab="defaults" aria-pressed="false">Base principal</button><button type="button" data-hub-tab="cases" aria-pressed="false">Casos</button><button type="button" data-hub-tab="pdf" aria-pressed="false">Importação</button></nav>
   </section>
   <div id="importer-access" role="status">Verificando sua conta de administrador…</div>
-  <section id="importer-workspace" hidden>
-   <section class="importer-panel importer-start" id="hub-libraries">
-    <div class="importer-step-heading">
-     <span class="importer-step-badge">01</span>
-     <div><h2>Minhas bibliotecas</h2><p>Toque em <strong>Editar biblioteca</strong> para abrir seus casos já salvos. Você também pode criar uma biblioteca nova.</p></div>
-    </div>
+  <section id="importer-workspace" hidden><p id="import-status" role="status" aria-live="polite"></p>
+   <section class="importer-panel importer-start" id="hub-libraries" data-hub-panel="libraries">
+    <h2>Minhas bibliotecas</h2>
     <div class="hub-library-grid" id="import-library-cards" aria-live="polite"></div>
-    <div id="import-original-setup" class="hub-original-setup" role="alert" hidden>
-     <strong>A edição da Base Original precisa de uma migração no Supabase.</strong>
-     <p>Os casos continuam disponíveis para consulta, mas salvar, publicar e restaurar ficam bloqueados até instalar a migração.</p>
-     <a href="https://github.com/AllanGhabriell/metodocpof/blob/main/supabase/migrations/20261103_000001_original_case_overrides.sql" target="_blank" rel="noopener noreferrer">Abrir SQL da Base Original</a>
-    </div>
-    <div class="importer-fields importer-library-fields">
-     <label>Minha biblioteca
+    <div id="import-original-setup" class="hub-original-setup" role="alert" hidden>As edições da Base Original estão temporariamente indisponíveis. Os casos continuam acessíveis para consulta.</div>
+<div class="importer-fields importer-library-fields">
+     <label hidden>Minha biblioteca
       <select id="import-library"><option value="">Escolha uma biblioteca</option></select>
      </label>
-     <div class="importer-create-row">
+     <details class="admin-create"><summary>Criar biblioteca</summary><div class="importer-create-row">
       <label>Nova biblioteca
        <input id="import-new-library" placeholder="Ex.: O CUBO 2024" maxlength="90" autocomplete="off">
       </label>
       <button id="import-create-library" type="button" class="importer-secondary">+ Criar</button>
-     </div>
+     </div></details>
     </div>
-        <div class="importer-edit-stage"><p><strong>Casos da biblioteca</strong> · escolha a etapa para editar as imagens já salvas.</p>     <label>Etapa para editar
-      <select id="import-stage">
-       <option value="f2l">F2L · 41 casos</option>
-       <option value="oll">OLL · 57 casos</option>
-       <option value="pll">PLL · 21 casos</option>
-      </select>
-     </label>
-     <button type="button" class="importer-secondary" id="import-reload">Atualizar casos do banco</button>
-    </div>
-<details class="importer-advanced">
+        <details class="importer-advanced">
      <summary>Renomear ou excluir a biblioteca selecionada</summary>
      <div class="hub-library-management">
       <label>Nome da biblioteca selecionada
@@ -72,11 +53,20 @@
       <button id="import-delete-library" type="button" class="importer-danger">Excluir biblioteca definitivamente</button>
      </div>
     </details>
-    <details id="hub-pdf" class="importer-pdf-optional"><summary>Adicionar casos por PDF (opcional)</summary>
-    <div class="importer-step-heading importer-upload-heading">
-     <span class="importer-step-badge">02</span>
-     <div><h2>Adicionar casos por PDF (opcional)</h2><p>Para editar casos já salvos, selecione a biblioteca acima. Não é necessário enviar o PDF novamente.</p></div>
+    
+    
+    
+   </section>
+   <section class="importer-panel hub-defaults-panel" id="hub-defaults" data-hub-panel="defaults" hidden aria-labelledby="hub-defaults-heading">
+    <div class="importer-step-heading">
+     
+     <div><h2 id="hub-defaults-heading">Biblioteca principal</h2></div>
     </div>
+    <div id="import-default-notice" role="status" aria-live="polite"></div>
+    <div id="import-default-cards" class="hub-default-grid"></div>
+   </section>
+   <section id="hub-pdf" class="importer-panel" data-hub-panel="pdf" hidden>
+    <h2>Importar PDF</h2><p id="admin-pdf-destination"></p><label class="admin-pdf-stage">Etapa<select id="admin-pdf-stage"><option value="f2l">F2L</option><option value="oll">OLL</option><option value="pll">PLL</option></select></label>
     <div class="importer-fields importer-upload-fields">
      <label class="importer-file-drop">Enviar PDF
       <input id="import-file" type="file" accept=".pdf,application/pdf" aria-describedby="import-file-hint">
@@ -84,35 +74,29 @@
      </label>
     </div>
     <button id="import-run" type="button" class="importer-secondary">Analisar PDF novamente</button>
-   </details>
-    <p id="import-status" role="status" aria-live="polite"></p>
-    <details class="importer-advanced">
-     <summary>Como funciona o reconhecimento?</summary>
-     <p>PDFs com texto selecionável permitem reconhecer linhas e diagramas por posição. PDFs digitalizados e padrões ambíguos exigem conferência manual. Nenhum caso é publicado automaticamente.</p>
-    </details>
-   </section>
-   <section class="importer-panel hub-defaults-panel" id="hub-defaults" aria-labelledby="hub-defaults-heading">
-    <div class="importer-step-heading">
-     <span class="importer-step-badge">02</span>
-     <div><h2 id="hub-defaults-heading">Qual biblioteca abre para todos?</h2><p>Defina uma biblioteca principal para F2L, OLL e PLL sem sair desta página. A alteração só vale depois de salvar.</p></div>
+   </section><section id="hub-cases" data-hub-panel="cases" hidden><div class="importer-panel admin-case-context"><h2 id="admin-selected-library">Casos</h2><div class="importer-edit-stage">     <label>Etapa para editar
+      <select id="import-stage">
+       <option value="f2l">F2L · 41 casos</option>
+       <option value="oll">OLL · 57 casos</option>
+       <option value="pll">PLL · 21 casos</option>
+      </select>
+     </label>
+     <button type="button" class="importer-secondary" id="import-reload">Atualizar casos</button>
     </div>
-    <div id="import-default-notice" role="status" aria-live="polite"></div>
-    <div id="import-default-cards" class="hub-default-grid"></div>
-   </section>
-   <div id="hub-cases" class="importer-anchor" aria-hidden="true"></div>
+</div>
    <section id="import-empty-state" class="importer-panel hub-empty-state" role="status">
     <h2>Editar casos da biblioteca</h2>
-    <p>Selecione uma biblioteca acima para visualizar e editar os casos existentes.</p>
+    <p>Selecione uma biblioteca na aba Bibliotecas para visualizar e editar os casos existentes.</p>
    </section>
    <section class="importer-panel importer-results-panel" id="import-results" hidden>
     <div class="importer-step-heading">
-     <span class="importer-step-badge">03</span>
+     
      <div><h2>Editar casos da biblioteca</h2><p id="import-count"></p></div>
     </div>
     <div class="importer-publish-bar">
      <div class="importer-publish-copy">
       <strong id="import-publish-summary">Nenhum caso aprovado</strong>
-      <small>Somente casos aprovados aparecerão para os alunos.</small><small id="import-action-status" role="status" aria-live="polite"></small>
+      <small></small><small id="import-action-status" role="status" aria-live="polite"></small>
      </div>
      <div class="importer-actions">
       <button id="import-approve-all" type="button" class="importer-secondary">Aprovar casos com algoritmo</button>
@@ -120,7 +104,7 @@
       <button id="import-publish" type="button" class="importer-primary">Publicar casos aprovados</button>
      </div>
     </div>
-    <details class="importer-global-align"><summary>◈ Ajuste geral das imagens desta biblioteca</summary><p>Corrija todas as imagens da etapa selecionada de uma vez. A prévia individual permanece disponível em cada cartão. Após aplicar, revise e aprove novamente os casos antes de publicar.</p><div class="importer-global-fields"><label>Horizontal (%)<input id="import-global-x" type="number" min="-45" max="45" value="0" step="1"></label><label>Vertical (%)<input id="import-global-y" type="number" min="-45" max="45" value="0" step="1"></label><label>Zoom (%)<input id="import-global-zoom" type="number" min="50" max="250" value="100" step="5"></label><button type="button" id="import-global-apply" class="importer-secondary">Aplicar ajuste</button></div><label class="importer-global-all"><input id="import-global-all" type="checkbox"> Aplicar a todas as etapas desta biblioteca (F2L, OLL e PLL). Salva as imagens ajustadas como rascunhos.</label></details><p class="importer-help">Clique em <strong>Editar imagem / retoque</strong> para arrastar, girar, limpar rebarbas ou pintar pequenos detalhes, inclusive em casos já publicados. Use ↶ e ↷ para girar 90° em cada direção. Marque como <strong>Aprovado</strong> somente depois de revisar.</p>
+    <details class="importer-global-align"><summary>Ajuste geral das imagens</summary><p>Corrija todas as imagens da etapa selecionada de uma vez. A prévia individual permanece disponível em cada cartão. Após aplicar, revise e aprove novamente os casos antes de publicar.</p><div class="importer-global-fields"><label>Horizontal (%)<input id="import-global-x" type="number" min="-45" max="45" value="0" step="1"></label><label>Vertical (%)<input id="import-global-y" type="number" min="-45" max="45" value="0" step="1"></label><label>Zoom (%)<input id="import-global-zoom" type="number" min="50" max="250" value="100" step="5"></label><button type="button" id="import-global-apply" class="importer-secondary">Aplicar ajuste</button></div><label class="importer-global-all"><input id="import-global-all" type="checkbox"> Aplicar a todas as etapas desta biblioteca (F2L, OLL e PLL). Salva as imagens ajustadas como rascunhos.</label></details>
     <div class="hub-case-filters" role="group" aria-label="Filtrar casos da biblioteca">
      <label>Buscar caso
       <input id="import-case-search" type="search" autocomplete="off" placeholder="Ex.: F2L-12, Ua, algoritmo">
@@ -144,9 +128,10 @@
      </div>
     </details>
    </section>
-  </section>
+  </section></section>
  </main>
- <script type="module" src="assets/js/importer.js?v=20261103-originaledit-2"></script>
+ <script type="module" src="assets/js/importer.js?v=5.11"></script>
+ <script defer src="assets/js/version-badge.js?v=5.11"></script>
 <script type="module" src="assets/js/notice-banner.js?v=20261031-admin-notify-1"></script>
 </body>
 </html>

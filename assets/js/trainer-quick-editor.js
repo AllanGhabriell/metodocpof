@@ -1,8 +1,9 @@
+import {icon} from './admin-icons.js?v=5.11';
 /* Editor contextual do caso em treino. Exige autorização no servidor para gravar. */
 import {checkAdmin,isAdmin,cloudUser,cloudTable} from '../../v2/cloud/cloud.mjs?v=20261031-58';
 import {selectedLibrary,selectedLibraryName,loadLibraryCases,loadOriginalBase,originalEditorCases,originalBaseInfo,saveLibraryCase,publishApprovedLibrary,saveOriginalDraftsBatch,publishOriginalOverrides,verifyOriginalCases,isOriginalOwner} from '../../v2/cloud/libraries.mjs?v=20261103-originaledit-1';
 import {trainerCaseToCatalog} from '../../v2/data/case-catalog.mjs';
-import {openImageEditor} from './importer-editor.js?v=20261031-2';
+import {openImageEditor} from './importer-editor.js?v=5.11';
 
 const stage=(document.body.dataset.set||'').toLowerCase();
 const authorized=()=>isAdmin()&&isOriginalOwner()&&cloudUser()?.email?.toLowerCase()==='coelhodatoca124@gmail.com';
@@ -11,7 +12,7 @@ const pencil=document.createElement('button');
 pencil.type='button';
 pencil.id='trainer-quick-edit';
 pencil.className='trainer-quick-edit';
-pencil.textContent='✎';
+pencil.innerHTML=icon('paint');
 pencil.title='Editar este caso (administrador)';
 pencil.setAttribute('aria-label','Editar caso atual');
 pencil.hidden=true;
@@ -117,13 +118,13 @@ async function openCaseEditor(){
   const record=await getRecord(library,id,legacy);
   const win=document.createElement('div');dialog=win;win.className='trainer-quick-backdrop';
   win.innerHTML='<section class="trainer-quick-dialog" role="dialog" aria-modal="true" aria-labelledby="trainer-quick-heading">'+
-    '<header class="trainer-quick-header"><div><small>ADMINISTRADOR · '+esc(stage.toUpperCase())+'</small><h2 id="trainer-quick-heading">Editar caso '+esc(String(legacy))+'</h2><p>Biblioteca: '+esc(library==='original'?'Base original':selectedLibraryName(stage))+'</p></div><button type="button" data-close aria-label="Fechar">✕</button></header>'+
-    '<div class="trainer-quick-body"><div class="trainer-quick-image"><img data-preview alt="Imagem atual do caso"><button type="button" data-edit-image>✎ Editar imagem / retoque</button>'+
+    '<header class="trainer-quick-header"><div><small>ADMINISTRADOR · '+esc(stage.toUpperCase())+'</small><h2 id="trainer-quick-heading">Editar caso '+esc(String(legacy))+'</h2><p>Biblioteca: '+esc(library==='original'?'Base original':selectedLibraryName(stage))+'</p></div><button type="button" data-close aria-label="Fechar">'+icon('close')+'</button></header>'+
+    '<div class="trainer-quick-body"><div class="trainer-quick-image"><img data-preview alt="Imagem atual do caso"><button type="button" data-edit-image>'+icon('paint')+' Editar imagem</button>'+
     '<label>Substituir imagem <input data-upload type="file" accept="image/png,image/jpeg,image/webp"></label></div>'+
-    '<div class="trainer-quick-fields"><div class="trainer-quick-field"><label for="trainer-algorithm-input">Algoritmo</label><div class="trainer-quick-clipboard-actions"><button type="button" data-clipboard-paste="algorithm" title="Colar o último texto copiado">📋 Colar último copiado</button><button type="button" data-clipboard-copy="algorithm">Copiar texto</button></div><textarea id="trainer-algorithm-input" data-algorithm rows="3" spellcheck="false" placeholder="Algoritmo de resolução"></textarea></div>'+
-    '<div class="trainer-quick-field"><label for="trainer-setup-input">Setup</label><div class="trainer-quick-clipboard-actions"><button type="button" data-clipboard-paste="setup" title="Colar o último texto copiado">📋 Colar último copiado</button><button type="button" data-clipboard-copy="setup">Copiar texto</button></div><textarea id="trainer-setup-input" data-setup rows="3" spellcheck="false" placeholder="Sequência para montar o caso"></textarea></div>'+
-    '<div class="trainer-quick-field"><label for="trainer-orientation-input">Orientação</label><div class="trainer-quick-clipboard-actions"><button type="button" data-clipboard-paste="orientation" title="Colar o último texto copiado">📋 Colar último copiado</button></div><input id="trainer-orientation-input" data-orientation type="text" maxlength="160" placeholder="Ex.: branco embaixo, frente vermelha"></div>'+
-    '<p>A edição altera somente este caso nesta biblioteca. Salvar rascunho não modifica a versão pública.</p></div></div>'+
+    '<div class="trainer-quick-fields"><div class="trainer-quick-field"><label for="trainer-algorithm-input">Algoritmo</label><div class="trainer-quick-clipboard-actions"><button type="button" data-clipboard-paste="algorithm" title="Colar texto" aria-label="Colar texto">'+icon('paste')+'</button><button type="button" data-clipboard-copy="algorithm" aria-label="Copiar texto" title="Copiar texto">'+icon('copy')+'</button></div><textarea id="trainer-algorithm-input" data-algorithm rows="3" spellcheck="false" placeholder="Algoritmo de resolução"></textarea></div>'+
+    '<div class="trainer-quick-field"><label for="trainer-setup-input">Setup</label><div class="trainer-quick-clipboard-actions"><button type="button" data-clipboard-paste="setup" title="Colar texto" aria-label="Colar texto">'+icon('paste')+'</button><button type="button" data-clipboard-copy="setup" aria-label="Copiar texto" title="Copiar texto">'+icon('copy')+'</button></div><textarea id="trainer-setup-input" data-setup rows="3" spellcheck="false" placeholder="Sequência para montar o caso"></textarea></div>'+
+    '<div class="trainer-quick-field"><label for="trainer-orientation-input">Orientação</label><div class="trainer-quick-clipboard-actions"><button type="button" data-clipboard-paste="orientation" title="Colar texto" aria-label="Colar texto">'+icon('paste')+'</button></div><input id="trainer-orientation-input" data-orientation type="text" maxlength="160" placeholder="Ex.: branco embaixo, frente vermelha"></div>'+
+    '<p>Rascunhos não alteram a versão pública.</p></div></div>'+
     '<p class="trainer-quick-status" data-edit-status role="status" aria-live="polite"></p>'+
     '<footer class="trainer-quick-footer"><button type="button" data-close>Cancelar</button><button type="button" data-save>Salvar rascunho</button><button type="button" data-publish class="trainer-quick-primary">Salvar e publicar</button></footer></section>';
   document.body.append(win);
@@ -155,7 +156,7 @@ async function openCaseEditor(){
    }catch(err){
     console.warn('Leitura da área de transferência não autorizada:',err?.name||'indisponível');
     field.focus();
-    announce('O navegador bloqueou a leitura do clipboard. Autorize a permissão de área de transferência do site, ou copie novamente e use Ctrl+V. No Windows, Win+V mostra o histórico copiado.');
+    announce('Colagem automática indisponível. Use Ctrl+V no campo.');
    }
   }));
   win.querySelectorAll('[data-clipboard-copy]').forEach(button=>button.addEventListener('click',async()=>{
@@ -186,7 +187,7 @@ async function openCaseEditor(){
     await openImageEditor({case_id:id,imageData:image,imageOriginal:original},(result,orig)=>{
      imageData=result;imageOriginal=orig;updatePreview();announce('Imagem alterada na prévia. Salve para registrar.');
     });
-   }catch(err){announce(err.message)}
+   }catch(err){console.warn(err);announce('Não foi possível editar a imagem. Confira o arquivo e tente novamente.')}
   });
   upload.addEventListener('change',async()=>{
    const file=upload.files?.[0];if(!file)return;
@@ -227,13 +228,13 @@ async function openCaseEditor(){
      closeDialog();
      return;
     }
-    announce('Rascunho salvo no Supabase. A versão pública não foi modificada.');
-   }catch(err){announce('Não foi possível '+(publish?'publicar':'salvar')+': '+err.message)}
+    announce('Rascunho salvo. A versão pública não foi modificada.');
+   }catch(err){console.warn(err);announce('Não foi possível '+(publish?'publicar':'salvar')+'. Confira o caso e tente novamente.')}
    finally{setBusy(false)}
   };
   win.querySelector('[data-save]').addEventListener('click',()=>save(false));
   win.querySelector('[data-publish]').addEventListener('click',()=>save(true));
- }catch(err){console.warn('Editor rápido indisponível:',err);alert('Não foi possível abrir o editor: '+err.message)}
+ }catch(err){console.warn('Editor rápido indisponível:',err);alert('Não foi possível abrir o editor. Tente novamente.')}
  finally{working=false;pencil.disabled=false}
 }
 pencil.addEventListener('click',openCaseEditor);

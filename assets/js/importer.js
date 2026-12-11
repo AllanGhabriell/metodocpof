@@ -1,9 +1,10 @@
+import {icon} from './admin-icons.js?v=5.11';
 import {isAdmin,isConfigured,cloudUser,initializeCloud,acceptAuthRedirect,cloudTable} from '../../v2/cloud/cloud.mjs?v=20261031-58';
 import {FIXED_CASES,CASE_BY_ID,LIMITS} from '../../v2/data/case-catalog.mjs';
 import {assignFixedCases,cropDiagram} from '../../v2/data/pdf-layout.mjs';
 import {algorithmIndex,identifyByAlgorithm} from '../../v2/data/algorithm-match.mjs';
 import {matchDiagrams} from '../../v2/data/image-match.mjs';
-import {openImageEditor,bulkAdjustImages,standardizeImages} from './importer-editor.js?v=20261031-2';
+import {openImageEditor,bulkAdjustImages,standardizeImages} from './importer-editor.js?v=5.11';
 import {loadLibraries,libraryList,createLibrary,saveLibraryCasesBatch,publishApprovedLibrary,renameLibrary,deleteLibrary,loadOriginalBase,originalCases,originalEditorCases,isOriginalOwner,saveOriginalDraftsBatch,publishOriginalOverrides,restoreOriginalCase,verifyOriginalCases,setDefaultLibrary,stageDefaultInfo,stageDefaultStatus,publicCasesInStage,publicLibraryStatus,originalBaseInfo} from '../../v2/cloud/libraries.mjs?v=20261103-originaledit-1';
 const PDF='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 const LAST_LIBRARY='cpof-admin-last-library-v1',ORIGINAL='original';
@@ -12,7 +13,7 @@ const originalUnavailable=()=>editingOriginal()&&!originalBaseInfo().editable;
 const context=new URLSearchParams(location.search);
 const $=id=>document.getElementById(id);
 let records=[],stage='f2l',busy=false,doc=null,pdfFile=null,pageImageCache=new Map(),existingRecords=[];
-let loadedLibraryId='',defaultSaving=new Set();
+let loadedLibraryId='',defaultSaving=new Set(),libraryLoading=false,openCaseId=null,hubTab='libraries';
 const defaultMessages=Object.create(null);
 const unsavedStages=new Map();
 const editedCaseIds=new Set();
@@ -49,7 +50,10 @@ function stagedRecords(){
  return [...combined.values()];
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const status=s=>{$('import-status').textContent=s;const near=$('import-action-status');if(near)near.textContent=s};
+const status=s=>{$('import-status').textContent=s;const near=$('import-action-status');if(near)near.textContent=''};
+function switchHub(tab){if(!['libraries','defaults','cases','pdf'].includes(tab))return;hubTab=tab;for(const p of document.querySelectorAll('[data-hub-panel]'))p.hidden=p.dataset.hubPanel!==tab;for(const b of document.querySelectorAll('[data-hub-tab]'))b.setAttribute('aria-pressed',String(b.dataset.hubTab===tab));const name=$('import-library').selectedOptions[0]?.textContent||'Selecione uma biblioteca';$('admin-pdf-stage').value=$('import-stage').value;$('admin-pdf-stage').disabled=libraryLoading||busy;$('admin-selected-library').textContent=name;$('admin-pdf-destination').textContent=$('import-library').value?'Destino: '+name:'Selecione ou crie uma biblioteca na aba Bibliotecas.';}
+document.querySelector('.admin-library-tabs').addEventListener('click',e=>{const tab=e.target.closest('[data-hub-tab]')?.dataset.hubTab;if(tab)switchHub(tab)});
+
 const owner=()=>isAdmin()&&cloudUser()?.email?.toLowerCase()==='coelhodatoca124@gmail.com';
 function libraryOptions(){
  const previous=$('import-library').value;
@@ -86,8 +90,8 @@ function renderLibraryCards(){
 function renderDefaults(){
  const host=$('import-default-cards'),notice=$('import-default-notice');if(!host||!notice)return;
  const data=stageDefaultInfo(),sync=stageDefaultStatus(),publicData=publicLibraryStatus(),list=libraryList();
- notice.innerHTML=(!sync.loaded?'<p class="hub-default-warning" role="alert">Não foi possível confirmar os padrões no Supabase: '+esc(sync.error||'configuração ainda não carregada')+'</p>':'')+
- (publicData.error?'<p class="hub-default-warning" role="alert">Não foi possível verificar todas as bibliotecas públicas: '+esc(publicData.error)+'</p>':'');
+ notice.innerHTML=(!sync.loaded?'<p class="hub-default-warning" role="alert">Não foi possível confirmar as bibliotecas principais. Tente novamente.</p>':'')+
+ (publicData.error?'<p class="hub-default-warning" role="alert">Não foi possível verificar todas as bibliotecas públicas.</p>':'');
  host.innerHTML=['f2l','oll','pll'].map(s=>{
   const entry=data[s]||{},saved=entry.source==='library'?(entry.library_id||'none'):(entry.source||'none');
   const options=[{id:'none',name:'Sem biblioteca principal'}];
@@ -160,11 +164,12 @@ function cropRotated(data,turns){
 }
 function resetCaseFilters(){if($('import-case-search'))$('import-case-search').value='';if($('import-case-filter'))$('import-case-filter').value='all';}
 function update(){
+ const active=$('import-cards').querySelector('details[open]');openCaseId=active?.dataset.caseId||null;
  const checked=records.filter(r=>r.status==='approved').length,unknown=records.filter(r=>!['nome','algoritmo','visual','manual'].includes(r.confidence)).length;
  const anyApproved=allCaseRecords().some(r=>r.status==='approved');
  const pendingApproval=notYetApproved();
  $('import-count').textContent=(editingOriginal()?'Base Original · ':'')+records.length+' de '+LIMITS[stage]+' casos · '+checked+' aprovados'+(editingOriginal()?'':' · '+unknown+' exigem conferência da identidade');
- $('import-publish-summary').textContent=originalUnavailable()?originalBaseInfo().editError:pendingApproval.length?pendingApproval.length+' edição(ões) aguardando aprovação.':checked+' caso'+(checked===1?'':'s')+' aprovado'+(checked===1?'':'s')+' nesta etapa';
+ $('import-publish-summary').textContent=originalUnavailable()?'Edição temporariamente indisponível':pendingApproval.length?pendingApproval.length+' edição(ões) aguardando aprovação.':checked+' caso'+(checked===1?'':'s')+' aprovado'+(checked===1?'':'s')+' nesta etapa';
  const originalChanged=allCaseRecords().some(r=>editedCaseIds.has(r.case_id)||r.hasDraft);
  $('import-publish').disabled=busy||originalUnavailable()||!anyApproved||pendingApproval.length>0||
  (editingOriginal()&&!originalChanged)||(!$('import-library').value&&$('import-new-library').value.trim().length<2);
@@ -177,7 +182,7 @@ function update(){
   empty.innerHTML='<h2>Editar casos da biblioteca</h2><p>'+(editingOriginal()&&stage==='oll'?'Não existe Base Original de OLL no sistema. Escolha F2L ou PLL.':$('import-library').value?'Esta etapa não contém casos. Escolha outra etapa ou importe um PDF em uma biblioteca comum.':'Selecione uma biblioteca acima para editar os casos existentes.')+'</p>';
  }
  const setup=$('import-original-setup');if(setup)setup.hidden=!originalUnavailable();
- const disabledEdit=originalUnavailable()?'disabled title="Instale a migração SQL da Base Original"':'';
+ const disabledEdit=originalUnavailable()?'disabled title="Edição temporariamente indisponível"':'';
  const fixed=FIXED_CASES.filter(c=>c.stage===stage);
  const search=String($('import-case-search').value||'').trim().toLowerCase();
  const filter=$('import-case-filter').value||'all';
@@ -189,7 +194,7 @@ function update(){
  });
  $('import-case-visible').textContent='Exibindo '+visible.length+' de '+records.length+' casos';
  $('import-cards').innerHTML=visible.length?visible.map(({r,i})=>'<article class="importer-card" data-index="'+i+'">'+
- '<div class="importer-card-title"><h3>'+esc(CASE_BY_ID.get(r.case_id)?.name||r.case_id)+'</h3><span class="'+(['nome','algoritmo','visual','manual'].includes(r.confidence)?'importer-detected':'importer-warning')+'">'+(r.confidence==='nome'?'Nome reconhecido':r.confidence==='algoritmo'?'Algoritmo reconhecido':r.confidence==='visual'?'Diagrama reconhecido':r.confidence==='manual'?'Caso salvo':'Conferir associação')+'</span></div>'+
+ '<details name="admin-cases" data-case-id="'+esc(r.case_id)+'" '+(openCaseId===r.case_id?'open':'')+'><summary class="admin-case-summary"><img src="'+esc(r.imageData||(editingOriginal()?originalImagePath(r.case_id):''))+'" alt="" loading="lazy"><span><strong>'+esc(CASE_BY_ID.get(r.case_id)?.name||r.case_id)+'</strong><small>'+({draft:'Pendente',approved:'Aprovado',rejected:'Rejeitado'}[r.status]||'Pendente')+'</small></span></summary><div class="admin-case-fields"><div class="importer-card-title"><h3>'+esc(CASE_BY_ID.get(r.case_id)?.name||r.case_id)+'</h3><span class="'+(['nome','algoritmo','visual','manual'].includes(r.confidence)?'importer-detected':'importer-warning')+'">'+(r.confidence==='nome'?'Nome reconhecido':r.confidence==='algoritmo'?'Algoritmo reconhecido':r.confidence==='visual'?'Diagrama reconhecido':r.confidence==='manual'?'Caso salvo':'Conferir associação')+'</span></div>'+
  '<img src="'+esc(r.imageData||(editingOriginal()?originalImagePath(r.case_id):''))+'" alt="Imagem do '+esc(r.case_id)+'" loading="lazy">'+
  (editingOriginal()&&!r.imageData?'<small>Imagem original do site (editável)</small>':'')+
  '<label>Caso fixo<select data-field="case_id" '+(editingOriginal()?'disabled':'')+'>'+fixed.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===r.case_id?'selected':'')+'>'+esc(c.name)+' ('+c.id+')</option>').join('')+'</select></label>'+
@@ -200,8 +205,8 @@ function update(){
  (r.page?'<small>Página '+r.page+' · '+(r.alternatives?.length?'Possui algoritmos alternativos':'Uma sequência reconhecida')+'</small>':'<small>Versão já cadastrada</small>')+
  (r.rect?'<div class="importer-crop-controls"><span>Corrigir enquadramento:</span><button type="button" data-crop="up" data-index="'+i+'" title="Subir recorte">↑</button><button type="button" data-crop="left" data-index="'+i+'" title="Mover à esquerda">←</button><button type="button" data-crop="right" data-index="'+i+'" title="Mover à direita">→</button><button type="button" data-crop="down" data-index="'+i+'" title="Descer recorte">↓</button><button type="button" data-crop="zoom-in" data-index="'+i+'" title="Aproximar">+</button><button type="button" data-crop="zoom-out" data-index="'+i+'" title="Afastar">−</button></div>':'')+
  '<label class="hub-case-image-upload">Adicionar ou substituir imagem <input type="file" data-image-upload="'+i+'" accept="image/png,image/jpeg,image/webp" '+disabledEdit+'></label>'+
- '<div class="importer-card-actions"><button type="button" data-edit-image="'+i+'" class="importer-edit-image" '+((!r.imageData&&!editingOriginal())||originalUnavailable()?'disabled':'')+'>✎ Editar imagem / retoque</button><button type="button" data-approve="'+i+'" '+(r.status==='approved'||originalUnavailable()?'disabled':'')+'>'+(r.status==='approved'?'✓ Aprovado':'✓ Aprovar caso')+'</button><button type="button" '+disabledEdit+' data-rotate="'+i+'" data-direction="-1" aria-label="Girar 90 graus no sentido anti-horário">↶ 90°</button><button type="button" '+disabledEdit+' data-rotate="'+i+'" data-direction="1" aria-label="Girar 90 graus no sentido horário">↷ 90°</button><button type="button" data-download="'+i+'">Baixar imagem</button>'+(editingOriginal()&&(r.hasPublished||r.hasDraft)?'<button type="button" class="importer-secondary" data-restore-original="'+i+'">Restaurar versão original</button>':'')+'</div>'+
- '</article>').join(''):'<p class="hub-filter-empty">Nenhum caso corresponde à busca. Altere os filtros para visualizar os demais.</p>';
+ '<div class="importer-card-actions"><button type="button" data-edit-image="'+i+'" class="importer-edit-image" '+((!r.imageData&&!editingOriginal())||originalUnavailable()?'disabled':'')+'>'+icon('paint')+' Editar imagem</button><button type="button" data-approve="'+i+'" '+(r.status==='approved'||originalUnavailable()?'disabled':'')+'>'+(r.status==='approved'?'Aprovado':'Aprovar caso')+'</button><button type="button" '+disabledEdit+' data-rotate="'+i+'" data-direction="-1" aria-label="Girar 90 graus no sentido anti-horário">↶ 90°</button><button type="button" '+disabledEdit+' data-rotate="'+i+'" data-direction="1" aria-label="Girar 90 graus no sentido horário">↷ 90°</button><button type="button" data-download="'+i+'">Baixar imagem</button>'+(editingOriginal()&&(r.hasPublished||r.hasDraft)?'<button type="button" class="importer-secondary" data-restore-original="'+i+'">Restaurar versão original</button>':'')+'</div>'+
+ '</div></details></article>').join(''):'<p class="hub-filter-empty">Nenhum caso corresponde à busca. Altere os filtros para visualizar os demais.</p>';
 }
 function saveBlob(name,data){const url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function guard(){if(!owner())throw Error('Somente o administrador fundador pode editar as bibliotecas.')}
@@ -264,11 +269,11 @@ $('import-file').addEventListener('change',()=>{
  $('import-run').click();
 });
 $('import-run').addEventListener('click',async()=>{
- if(busy)return;try{guard();if(editingOriginal())throw Error('Para adicionar casos por PDF, crie uma biblioteca comum. Na Original, edite os casos diretamente ou envie a imagem de cada caso.');const file=$('import-file').files[0];if(!file)throw Error('Selecione um PDF.');
+ if(busy||libraryLoading)return;try{guard();if(editingOriginal())throw Error('Para adicionar casos por PDF, crie uma biblioteca comum. Na Original, edite os casos diretamente ou envie a imagem de cada caso.');const file=$('import-file').files[0];if(!file)throw Error('Selecione um PDF.');
  if(file.size>20e6)throw Error('PDF maior que 20 MB.');if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf')throw Error('Para reconhecimento automático, envie um PDF.');
  stage=$('import-stage').value;busy=true;$('import-run').disabled=true;pdfFile=file;
- await analyzePdf(file);
- }catch(e){status('Não foi possível analisar: '+e.message)}finally{busy=false;$('import-run').disabled=false}
+ await analyzePdf(file);for(const r of records)markEdited(r);switchHub('cases');
+ }catch(e){status('Não foi possível analisar. Tente novamente.')}finally{busy=false;$('import-run').disabled=false}
 });
 $('import-cards').addEventListener('change',async e=>{
  const fileInput=e.target.closest('input[data-image-upload]');
@@ -281,11 +286,11 @@ $('import-cards').addEventListener('change',async e=>{
    record.imageData=normalized;record.imageOriginal ||= normalized;
    record.status='draft';record.imageUpdatedAt=Date.now();markEdited(record);
    update();status('Imagem de '+record.case_id+' adicionada. Ajuste pelo editor, aprove e publique.');
-  }catch(err){status('Erro ao importar imagem: '+err.message)}
+  }catch(err){status('Erro ao importar imagem. Tente novamente.')}
   return;
  }
  const card=e.target.closest('[data-index]');if(!card)return;const r=records[Number(card.dataset.index)],field=e.target.dataset.field;if(!r||!field)return;
- if(originalUnavailable())return status(originalBaseInfo().editError);
+ if(originalUnavailable())return status('Edição temporariamente indisponível.');
  const next=e.target.value;
  if(field==='case_id'&&editingOriginal()){e.target.value=r.case_id;return status('A identidade do caso original é fixa.');}
  if(field==='case_id'){
@@ -323,10 +328,10 @@ $('import-cards').addEventListener('click',async e=>{
    const item=records[Number(restore.dataset.restoreOriginal)];if(!item)return;
    if(!confirm('Restaurar '+item.case_id+' para a versão original do sistema? A edição salva e publicada será removida.'))return;
    await restoreOriginalCase(item.case_id);await loadExistingLibrary();
-   status('Caso '+item.case_id+' restaurado à versão original e confirmado no banco.');
-  }catch(err){status('Erro ao restaurar: '+err.message)}return;
+   status('Caso '+item.case_id+' restaurado à versão original e confirmado.');
+  }catch(err){status('Erro ao restaurar. Tente novamente.')}return;
  }
- if(originalUnavailable()){status(originalBaseInfo().editError);return;}
+ if(originalUnavailable()){status('Edição temporariamente indisponível.');return;}
  if(editImage){
   const r=records[Number(editImage.dataset.editImage)];if(!r)return;
   try{
@@ -339,7 +344,7 @@ $('import-cards').addEventListener('click',async e=>{
     r.imageUpdatedAt=Date.now();markEdited(r);update();
     status('Imagem de '+r.case_id+' corrigida. Aprove e publique para atualizar o treino.');
    });
-  }catch(err){status('Não foi possível abrir o editor: '+err.message)}
+  }catch(err){status('Não foi possível abrir o editor. Tente novamente.')}
   return;
 }
  if(crop){
@@ -377,7 +382,7 @@ $('import-cards').addEventListener('click',async e=>{
     r.rotation=((r.rotation||0)+direction+4)%4;
     markEdited(r);if(r.status==='approved')r.status='draft';
     update();status('Imagem girada '+(direction===1?'no sentido horário':'no sentido anti-horário')+'. Aprove novamente e publique.');
-   }catch(err){status('Rotação não aplicada: '+err.message)}
+   }catch(err){status('Rotação não aplicada. Tente novamente.')}
   }
 }
  if(b){
@@ -390,9 +395,13 @@ $('import-cards').addEventListener('click',async e=>{
 });
 $('import-create-library').addEventListener('click',async()=>{
  try{guard();const title=$('import-new-library').value.trim();if(title.length<2)throw Error('Informe o nome da biblioteca.');
- const l=await createLibrary(title);libraryOptions();$('import-library').value=l.id;localStorage.setItem(LAST_LIBRARY,l.id);await loadExistingLibrary();renderDefaults();status('Biblioteca '+title+' criada. Adicione casos por PDF ou selecione outra biblioteca existente.')}catch(e){status(e.message)}
+ const l=await createLibrary(title);libraryOptions();$('import-library').value=l.id;localStorage.setItem(LAST_LIBRARY,l.id);await loadExistingLibrary();renderDefaults();status('Biblioteca '+title+' criada. Adicione casos por PDF ou selecione outra biblioteca existente.')}catch(e){status('Não foi possível criar a biblioteca. Confira o nome e tente novamente.')}
 });
 async function loadExistingLibrary(){
+ if(libraryLoading)return;libraryLoading=true;for(const id of ['hub-cases','hub-pdf'])$(id).inert=true;openCaseId=null;status('Carregando casos…');$('importer-workspace').setAttribute('aria-busy','true');
+ try{return await fetchExistingLibrary()}finally{libraryLoading=false;for(const id of ['hub-cases','hub-pdf'])$(id).inert=false;$('importer-workspace').setAttribute('aria-busy','false');switchHub(hubTab)}
+}
+async function fetchExistingLibrary(){
  const id=$('import-library').value;
  if(!id){
   existingRecords=[];records=[];clearLocalEdits();editedCaseIds.clear();loadedLibraryId='';
@@ -415,8 +424,8 @@ async function loadExistingLibrary(){
    $('import-rename-library').disabled=true;$('import-delete-library').disabled=true;
    resetCaseFilters();showExistingStage();renderLibraryCards();
    status('Base Original carregada ('+existingRecords.length+' casos de F2L e PLL). '+(info.editable?
-    'Escolha um caso para editar ou restaurar.':'Edição indisponível: '+info.editError));
-  }catch(e){status('Não foi possível abrir a Base Original: '+e.message);}
+    'Escolha um caso para editar ou restaurar.':'Edição indisponível.'));
+  }catch(e){$('import-library').value=loadedLibraryId||'';renderLibraryCards();status('Não foi possível abrir a Base Original. Tente novamente.');}
   return;
  }
  try{
@@ -444,10 +453,10 @@ async function loadExistingLibrary(){
    if(first){stage=first;$('import-stage').value=stage;showExistingStage();}
   }
   renderLibraryCards();
-  status((existingRecords.length?'Biblioteca carregada: '+existingRecords.length+' casos. Edite e salve aqui mesmo.':'Biblioteca vazia. Você pode importar um PDF para adicionar casos.')+(draftLoadError?' Atenção: os rascunhos não puderam ser consultados: '+draftLoadError:''));
+  status((existingRecords.length?'Biblioteca carregada: '+existingRecords.length+' casos. Edite e salve aqui mesmo.':'Biblioteca vazia. Você pode importar um PDF para adicionar casos.')+(draftLoadError?' Não foi possível carregar os rascunhos.':''));
  }catch(e){
-  if(loadedLibraryId&&loadedLibraryId!==id)$('import-library').value=loadedLibraryId;
-  renderLibraryCards();status('Erro ao carregar casos: '+e.message);
+  $('import-library').value=loadedLibraryId||'';
+  renderLibraryCards();status('Erro ao carregar casos. Tente novamente.');
  }
 }
 function showExistingStage(){
@@ -463,6 +472,7 @@ $('import-reload')?.addEventListener('click',async()=>{
  await loadExistingLibrary();
 });
 async function selectLibrary(id,scroll=false){
+ if(libraryLoading||busy)return;
  if(loadedLibraryId&&id!==loadedLibraryId&&editedCaseIds.size&&
   !confirm('Você tem alterações em andamento. Trocar de biblioteca descartará alterações locais não salvas. Continuar?')){
   $('import-library').value=loadedLibraryId;return;
@@ -475,7 +485,7 @@ async function selectLibrary(id,scroll=false){
  $('import-rename-library').disabled=id===ORIGINAL;
  $('import-delete-library').disabled=id===ORIGINAL;
  await loadExistingLibrary();
- if(scroll)document.getElementById('hub-cases')?.scrollIntoView({behavior:'smooth',block:'start'});
+ if(scroll)switchHub('cases');
 }
 $('import-library').addEventListener('change',async()=>{
  await selectLibrary($('import-library').value);
@@ -497,7 +507,7 @@ $('import-default-cards').addEventListener('click',async event=>{
   await loadLibraries();
   defaultMessages[s]='Salvo e confirmado no banco.';
   renderLibraryCards();
- }catch(e){defaultMessages[s]='Não foi possível salvar: '+e.message;}
+ }catch(e){defaultMessages[s]='Não foi possível salvar. Tente novamente.';}
  finally{defaultSaving.delete(s);renderDefaults();}
 });
 $('import-rename-library').addEventListener('click',async()=>{try{
@@ -505,8 +515,8 @@ $('import-rename-library').addEventListener('click',async()=>{try{
  const title=$('import-rename-title').value.trim();if(title.length<2)throw Error('Digite um nome com pelo menos 2 caracteres.');
  await renameLibrary(id,title,'');
  libraryOptions();$('import-library').value=id;renderLibraryCards();renderDefaults();
- status('Nome da biblioteca atualizado no Supabase.');
-}catch(e){status('Não foi possível renomear: '+e.message)}});
+ status('Nome da biblioteca atualizado.');
+}catch(e){status('Não foi possível renomear. Tente novamente.')}});
 $('import-delete-library').addEventListener('click',async()=>{
  try{
   guard();const id=$('import-library').value,lib=libraryList().find(l=>l.id===id);
@@ -518,10 +528,11 @@ $('import-delete-library').addEventListener('click',async()=>{
   localStorage.removeItem(LAST_LIBRARY);
   await loadLibraries();libraryOptions();$('import-library').value='';$('import-rename-title').value='';
   renderLibraryCards();renderDefaults();update();
-  status('Biblioteca excluída do Supabase. Os demais dados foram preservados.');
- }catch(e){status('Não foi possível excluir: '+e.message)}
+  status('Biblioteca excluída. Os demais dados foram preservados.');
+ }catch(e){status('Não foi possível excluir. Tente novamente.')}
 });
-$('import-stage').addEventListener('change',()=>{rememberStage();stage=$('import-stage').value;resetCaseFilters();showExistingStage();status('Etapa alterada. As edições de outras etapas serão incluídas ao salvar.')});
+$('admin-pdf-stage').addEventListener('change',()=>{$('import-stage').value=$('admin-pdf-stage').value;$('import-stage').dispatchEvent(new Event('change'))});
+$('import-stage').addEventListener('change',()=>{if(busy||libraryLoading){$('import-stage').value=stage;$('admin-pdf-stage').value=stage;return}rememberStage();stage=$('import-stage').value;resetCaseFilters();showExistingStage();$('admin-pdf-stage').value=stage;status('Etapa alterada.')});
 $('import-new-library').addEventListener('input',()=>{
  const anyApproved=allCaseRecords().some(r=>r.status==='approved');
  $('import-publish').disabled=busy||!anyApproved||notYetApproved().length>0||(!$('import-library').value&&$('import-new-library').value.trim().length<2);
@@ -562,11 +573,11 @@ $('import-global-apply').addEventListener('click',async()=>{
    }));
    clearLocalEdits();showExistingStage();
   }else update();
-  status(changed+' imagens padronizadas em 512 × 512 WebP. Revise, aprove e publique para atualizar os casos.');
- }catch(err){status('Ajuste geral não aplicado: '+err.message)}finally{busy=false;$('import-global-apply').disabled=false}
+  status(changed+' imagens ajustadas. Revise, aprove e publique para atualizar os casos.');
+ }catch(err){status('Ajuste geral não aplicado. Tente novamente.')}finally{busy=false;$('import-global-apply').disabled=false}
 });
 $('import-approve-all').addEventListener('click',()=>{
- if(originalUnavailable())return status(originalBaseInfo().editError);
+ if(originalUnavailable())return status('Edição temporariamente indisponível.');
  records.forEach(r=>{if(r.algorithm.trim()&&r.status!=='approved'){r.status='approved';markEdited(r)}});update();
  status('Casos com algoritmo marcados como aprovados. Confira individualmente a identidade e o recorte antes de salvar.');
 });
@@ -636,7 +647,7 @@ async function saveAll(){
  } finally{busy=false;$('import-save').disabled=false;update()}
  return libraryId;
 }
-$('import-save').addEventListener('click',async()=>{try{await saveAll();status('Alterações salvas como rascunhos. Para atualizar a biblioteca pública, aprove os casos e publique.')}catch(e){status('Erro ao salvar: '+e.message)}});
+$('import-save').addEventListener('click',async()=>{try{await saveAll();status('Alterações salvas como rascunhos. Para atualizar a biblioteca pública, aprove os casos e publique.')}catch(e){status('Erro ao salvar. Tente novamente.')}});
 $('import-publish').addEventListener('click',async()=>{
  try{
   guard();if(notYetApproved().length)throw Error('Aprove antes os casos editados: '+notYetApproved().join(', '));
@@ -664,15 +675,16 @@ $('import-publish').addEventListener('click',async()=>{
   }
   editedCaseIds.clear();libraryOptions();$('import-library').value=id;renderLibraryCards();renderDefaults();update();
   await loadExistingLibrary();
-  status('Publicação confirmada para '+count+' caso'+(count===1?'':'s')+' aprovado'+(count===1?'':'s')+'. Dados recarregados do banco.');
- }catch(e){status('Erro ao publicar: '+e.message)}
+  status('Publicação confirmada para '+count+' caso'+(count===1?'':'s')+' aprovado'+(count===1?'':'s')+'. ');
+ }catch(e){status('Erro ao publicar. Tente novamente.')}
 });
 $('import-download').addEventListener('click',()=>{if(!records.length)return status('Nenhum caso.');saveBlob('biblioteca-'+stage+'-revisao.json',JSON.stringify({format:'cfop-library-review-v2',stage,items:records},null,2))});
-$('import-clear').addEventListener('click',()=>{records=[];unsavedStages.delete(stage);update();status('Revisão local limpa nesta etapa. Os dados salvos no Supabase permanecem.')});
+$('import-clear').addEventListener('click',()=>{records=[];unsavedStages.delete(stage);update();status('Revisão local limpa nesta etapa. Os dados salvos permanecem.')});
 (async()=>{try{
  await acceptAuthRedirect();await initializeCloud();
  if(!isConfigured()||!owner()){$('importer-access').textContent='Acesso exclusivo do administrador fundador. Entre na conta autorizada no Studio.';return}
- await loadLibraries();libraryOptions();renderDefaults();$('importer-access').hidden=true;$('importer-workspace').hidden=false;
+ $('importer-access').hidden=true;$('importer-workspace').hidden=false;status('Carregando bibliotecas…');$('importer-workspace').setAttribute('aria-busy','true');
+ await loadLibraries();libraryOptions();renderDefaults();$('importer-workspace').setAttribute('aria-busy','false');switchHub('libraries');
  if(['f2l','oll','pll'].includes(context.get('stage'))){stage=context.get('stage');$('import-stage').value=stage}
  if($('import-library').value){
   localStorage.setItem(LAST_LIBRARY,$('import-library').value);
@@ -682,8 +694,7 @@ $('import-clear').addEventListener('click',()=>{records=[];unsavedStages.delete(
  }
  update();status(existingRecords.length?'Biblioteca pronta para edição. Escolha a etapa e abra o editor do caso.':'Escolha uma biblioteca existente ou crie uma nova; o PDF só é necessário para adicionar casos.');
  if(['#hub-defaults','#hub-libraries','#hub-cases','#hub-pdf'].includes(location.hash)){
-  if(location.hash==='#hub-pdf')$('hub-pdf').open=true;
-  requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'}));
+  switchHub(location.hash.slice(5));
  }
- }catch(e){$('importer-access').textContent='Não foi possível confirmar seu acesso: '+e.message}
+ }catch(e){console.warn(e);$('importer-workspace').setAttribute('aria-busy','false');$('importer-access').hidden=false;$('importer-access').textContent='Não foi possível carregar a administração. Tente atualizar a página.'}
 })();

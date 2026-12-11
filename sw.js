@@ -1,6 +1,6 @@
 /* GitHub Pages app shell — network-first, version-aware resource fallback.
    Never reuse an old JS module under a different ?v= version. */
-const CACHE='cfop-studio-offline-20261210-v510';
+const CACHE='cfop-studio-offline-20261210-v511';
 const RELEASE_CORE=[
   "./index.html",
   "./studio.html",
@@ -41,6 +41,7 @@ const RELEASE_CORE=[
   "./v2/cursor-glow.js?v=5.10"
 ];
 const CORE=[
+ './assets/js/admin-icons.js?v=5.11','./assets/js/importer-editor.js?v=5.11','./assets/js/importer.js?v=5.11','./assets/js/trainer-quick-editor.js?v=5.11','./assets/css/admin-workspace.css?v=5.11','./assets/js/version-badge.js?v=5.11',
  './index.html','./studio.html','./f2l.html','./oll.html','./pll.html','./importer.html',
  './cross.html','./scramble.html',
  './manifest.webmanifest','./assets/icons/academia-cfop.svg?v=20261031-1',
@@ -138,7 +139,7 @@ self.addEventListener('fetch',event=>{
   }
   // Immutable release-tagged resources need no round trip. Older stable URLs remain network-first.
   const version=url.searchParams.get('v');
-  if((req.destination==='script'||req.destination==='style')&&(version==='5.10'||version==='20261210-ui-v510')){
+  if((req.destination==='script'||req.destination==='style')&&(version==='5.11'||version==='5.10'||version==='20261210-ui-v510')){
    const cached=await cache.match(req);if(cached)return cached;
   }
   try{

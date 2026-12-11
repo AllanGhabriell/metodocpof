@@ -34,7 +34,7 @@
  window.cfopStartupFailure=error=>{console.error('Falha ao carregar Studio',error);if(ready||hasApp())return;failed=true;clearTimeout(watchdog);root.innerHTML='<main class="academy-load-error" role="alert"><span class="academy-error-symbol" aria-hidden="true">!</span><h1>Não foi possível iniciar o aplicativo</h1><p>Confira sua conexão e tente novamente.</p><div class="academy-load-actions">'+button()+'</div></main>';root.querySelector('#cfop-retry')?.addEventListener('click',retry)};
 })();
 </script><script type="module">import('./v2/app.js?v=20261210-ui-v510').then(()=>{if(!document.querySelector('#root > .original-studio'))window.cfopStartupFailure(new Error('Studio não inicializado'))}).catch(window.cfopStartupFailure);</script><script defer src="./v2/cursor-glow.js?v=5.10"></script>
-  <script defer src="assets/js/version-badge.js?v=5.10"></script>
+  <script defer src="assets/js/version-badge.js?v=5.11"></script>
 <script defer src="assets/js/release-refresh.js?v=5.10"></script>
 </body>
 </html>
