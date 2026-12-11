@@ -1,6 +1,45 @@
 /* GitHub Pages app shell — network-first, version-aware resource fallback.
    Never reuse an old JS module under a different ?v= version. */
-const CACHE='cfop-studio-offline-20261210-v509';
+const CACHE='cfop-studio-offline-20261210-v510';
+const RELEASE_CORE=[
+  "./index.html",
+  "./studio.html",
+  "./v2/app.css?v=20261127-sim-v502",
+  "./assets/css/studio-original.css?v=1",
+  "./assets/css/cursor-glow.css?v=1",
+  "./assets/css/academy.css?v=20261030-1",
+  "./assets/css/academy-tools.css?v=20261030-22",
+  "./assets/css/studio-shell-fix.css?v=20261030-31",
+  "./assets/css/admin-timer.css?v=20261031-1",
+  "./assets/css/notice-banner.css?v=20261031-admin-2",
+  "./assets/css/journey.css?v=20261031-1",
+  "./assets/css/studio-admin-mobile.css?v=20261031-1",
+  "./assets/css/cfop-consistency.css?v=5.10",
+  "./assets/css/home-backdrop.css?v=5.10",
+  "./v2/app.js?v=20261210-ui-v510",
+  "./v2/features/profile-preferences.mjs?v=5.10",
+  "./v2/features/library-reference.mjs?v=5.08",
+  "./v2/cloud/libraries.mjs?v=20261103-originaledit-1",
+  "./v2/cloud/cloud.mjs?v=20261031-58",
+  "./v2/cloud/online.mjs?v=20261030-55",
+  "./v2/features/cross.mjs",
+  "./v2/features/progress.mjs?v=20261106-delete-fix-3",
+  "./v2/features/journey.mjs?v=20261031-rpg-3",
+  "./v2/features/academy-insights.mjs",
+  "./v2/cloud/identity.mjs?v=20261103-profile-2",
+  "./v2/features/avatar-crop.mjs",
+  "./v2/features/share-cards.mjs?v=20261031-rpg-4",
+  "./v2/features/practice.mjs",
+  "./v2/cube/recognition.mjs",
+  "./v2/cube/case-visual.mjs",
+  "./v2/timer/stats.mjs",
+  "./v2/cube/validation.mjs",
+  "./v2/cube/visual.mjs?v=20261030-8",
+  "./v2/cube/engine.mjs",
+  "./assets/js/release-refresh.js?v=5.10",
+  "./assets/js/version-badge.js?v=5.10",
+  "./v2/cursor-glow.js?v=5.10"
+];
 const CORE=[
  './index.html','./studio.html','./f2l.html','./oll.html','./pll.html','./importer.html',
  './cross.html','./scramble.html',
@@ -12,8 +51,8 @@ const CORE=[
  './v2/features/cross-timer.mjs?v=20261031-4',
  './v2/features/cross-ideas.mjs?v=20261031-1',
  './v2/features/cross.mjs?v=20261031-guided-2',
- './v2/app.js?v=20261210-ui-v509',
- './assets/css/journey.css?v=20261031-1','./assets/css/cfop-consistency.css?v=5.09','./assets/css/timer-upgrade.css?v=20261210-cube-v507','./assets/js/scramble.js?v=20261210-cube-v507',
+ './v2/app.js?v=20261210-ui-v510',
+ './assets/css/journey.css?v=20261031-1','./assets/css/cfop-consistency.css?v=5.10','./assets/css/timer-upgrade.css?v=20261210-cube-v507','./assets/js/scramble.js?v=20261210-cube-v507',
  './v2/features/progression.mjs?v=20261031-rpg-2',
  './v2/features/journey.mjs?v=20261031-rpg-3',
  './v2/features/progress.mjs?v=20261106-delete-fix-3',
@@ -37,8 +76,8 @@ const CORE=[
  './assets/js/library-trainer.js?v=20261103-originaledit-1',
  './assets/js/importer.js?v=20261103-originaledit-2',
  './v2/data/case-catalog.mjs','./v2/data/algorithm-match.mjs','./v2/data/image-match.mjs','./v2/data/pdf-layout.mjs','./v2/cloud/libraries.mjs?v=20261103-originaledit-1',
- './v2/cursor-glow.js?v=20261030-31',
- './assets/css/home-backdrop.css?v=5.09','./assets/js/release-refresh.js?v=5.09','./assets/js/version-badge.js?v=5.09',
+ './v2/cursor-glow.js?v=5.10',
+ './assets/css/home-backdrop.css?v=5.10','./assets/js/release-refresh.js?v=5.10','./assets/js/version-badge.js?v=5.10',
  './v2/features/library-reference.mjs?v=5.08','./v2/data/trainer-reference.mjs'
 ];
 const OPTIONAL=[
@@ -60,7 +99,7 @@ const OPTIONAL=[
  './assets/css/admin-timer.css?v=20261031-1','./v2/cloud/online.mjs?v=20261030-55',
  './v2/data/pdf-import.mjs',
  './assets/js/trainer-coach.js?v=20261030-43',
- './assets/js/secao.js?v=20261109-quick-editor-2',
+ './assets/js/secao.js?v=20261210-sound-v510',
  './assets/js/trainer-quick-editor.js?v=20261109-4',
  './assets/css/trainer-quick-editor.css?v=20261109-2',
  './assets/js/importer-editor.js?v=20261031-2',
@@ -71,7 +110,10 @@ const OPTIONAL=[
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(async cache=>{
   // Offline installation should survive a temporary missing optional resource.
-  await Promise.allSettled([...CORE,...OPTIONAL].map(path=>cache.add(new Request(path,{cache:'reload'}))));
+  // Activate only after the Studio shell and its direct dependencies are complete.
+  await Promise.all(RELEASE_CORE.map(path=>cache.add(new Request(path,{cache:'reload'}))));
+  const optional=[...new Set([...CORE,...OPTIONAL])].filter(path=>!RELEASE_CORE.includes(path));
+  await Promise.allSettled(optional.map(path=>cache.add(new Request(path,{cache:'reload'}))));
  }).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',event=>{
@@ -94,9 +136,15 @@ self.addEventListener('fetch',event=>{
     return cached;
    }
   }
+  // Immutable release-tagged resources need no round trip. Older stable URLs remain network-first.
+  const version=url.searchParams.get('v');
+  if((req.destination==='script'||req.destination==='style')&&(version==='5.10'||version==='20261210-ui-v510')){
+   const cached=await cache.match(req);if(cached)return cached;
+  }
   try{
    const response=await fetch(req,{cache:'no-cache'});
-   if(response.ok&&response.type==='basic')cache.put(req,response.clone()).catch(()=>{});
+   if(response.ok&&response.type==='basic')event.waitUntil(cache.put(req,response.clone()).catch(()=>{}));
+   if(response.status>=500){const cached=await cache.match(req);if(cached)return cached}
    return response;
   }catch{
    const exact=await cache.match(req);

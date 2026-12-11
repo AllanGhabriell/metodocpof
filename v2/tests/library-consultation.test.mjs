@@ -33,12 +33,12 @@ test('original permission and published overrides are respected, no draft or wro
 test('home has only the three requested menu links; profile has no redundant shortcuts',()=>{
  const home=read('../../index.html'),menu=home.slice(home.indexOf('<nav class="academy-side-menu"'),home.indexOf('</nav>',home.indexOf('<nav class="academy-side-menu"')));
  assert.deepEqual([...menu.matchAll(/page=(\w+)/g)].map(m=>m[1]),['learn','library','challenges']);
- const app=read('../app.js'),profile=app.slice(app.indexOf("if(page==='profile')return"),app.indexOf(";if(page==='more')"));
+ const app=read('../app.js'),profile=app.slice(app.indexOf("function profileLayout()"),app.indexOf("function updateProfileTab"));
  assert.doesNotMatch(profile,/Meu desempenho|data-page="(?:learn|dashboard|plan|drills|challenges)"/);
  assert.match(app,/if\(page==='library'\)return consultationPage\(\)/);
 });
 test('homepage and Studio use same backdrop and release URLs; user storage not cleared',()=>{
  const home=read('../../index.html'),studio=read('../../studio.html'),sw=read('../../sw.js'),refresh=read('../../assets/js/release-refresh.js');
- for(const html of [home,studio])assert.match(html,/home-backdrop\.css\?v=5\.09/);
- assert.match(home,/page=profile&amp;v=5\.09/);assert.match(sw,/v509/);assert.match(sw,/cache:'no-cache'/);assert.match(refresh,/updateViaCache:'none'/);assert.doesNotMatch(refresh,/localStorage\.clear|sessionStorage\.clear|location\.reload/);
+ for(const html of [home,studio])assert.match(html,/home-backdrop\.css\?v=5\.10/);
+ assert.match(home,/page=profile&amp;v=5\.10/);assert.match(sw,/v510/);assert.match(sw,/cache:'no-cache'/);assert.match(refresh,/updateViaCache:'none'/);assert.doesNotMatch(refresh,/localStorage\.clear|sessionStorage\.clear|location\.reload/);
 });

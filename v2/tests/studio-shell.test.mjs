@@ -10,53 +10,36 @@ const html=read('studio.html');
 const watchdog=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 
 function fakePage(rendered){
- const calls=new Map(),handlers=new Map();
- let counter=0;
- let markup=rendered?'<div class="original-studio">Página carregada</div>':
-  '<main class="studio-loading-screen">Carregando</main>';
- const rootNode={
-  get innerHTML(){return markup},
-  set innerHTML(value){markup=value}
- };
- const document={
-  getElementById:id=>id==='root'||id==='cfop-retry'?rootNode:null,
-  querySelector:selector=>selector.includes('original-studio')&&markup.includes('class="original-studio"')?{}:null
- };
- rootNode.addEventListener=(event,handler)=>{rootNode.onRetry=handler};
+ const calls=new Map(),handlers=new Map();let counter=0,slowMessage='',hasRetry=false;
+ let markup=rendered?'<div class="original-studio">Página carregada</div>':'<main class="studio-loading-screen">Carregando</main>';
+ const retry={addEventListener(){}};
+ const rootNode={get innerHTML(){return markup},set innerHTML(value){markup=value},querySelector(selector){
+  if(selector==='.original-studio')return markup.includes('class="original-studio"')?{}:null;
+  if(selector==='.studio-loading-screen p')return {set textContent(value){slowMessage=value}};
+  if(selector==='.studio-loading-screen')return {append(){hasRetry=true}};
+  if(selector==='#cfop-retry')return hasRetry||markup.includes('id="cfop-retry"')?retry:null;
+  return null;
+ }};
+ const document={getElementById:id=>id==='root'?rootNode:null,createElement:()=>({})};
  const window={addEventListener:(name,handler)=>handlers.set(name,handler)};
  const setTimeout=(fn,ms)=>{calls.set(++counter,{fn,ms});return counter};
  const clearTimeout=id=>calls.delete(id);
- const location={reload:()=>{}};
- runInNewContext(watchdog,{document,window,setTimeout,clearTimeout,location});
- return {get markup(){return markup},handlers,calls};
+ runInNewContext(watchdog,{document,window,setTimeout,clearTimeout,location:{href:'https://test.invalid/studio.html',replace(){}},URL,console:{error(){}}});
+ return {get markup(){return markup},get slowMessage(){return slowMessage},get hasRetry(){return hasRetry},handlers,calls,fail:window.cfopStartupFailure};
 }
-
 test('Studio watchdog does not replace the current original-studio interface',()=>{
- assert.ok(watchdog);
- const page=fakePage(true),before=page.markup;
- for(const call of [...page.calls.values()])call.fn();
- assert.equal(page.markup,before);
- page.handlers.get('unhandledrejection')?.({});
- for(const call of [...page.calls.values()])call.fn();
- assert.equal(page.markup,before);
+ const page=fakePage(true),before=page.markup;for(const call of [...page.calls.values()])call.fn();page.fail(Error('unrelated'));assert.equal(page.markup,before);
 });
-
 test('Studio signals when ready and keeps its normal view after the old timeout',()=>{
- const page=fakePage(false),before=page.markup;
- page.handlers.get('cfop:ready')?.({});
- for(const call of [...page.calls.values()])call.fn();
- assert.equal(page.markup,before);
+ const page=fakePage(false),before=page.markup;page.handlers.get('cfop:ready')?.({});for(const call of [...page.calls.values()])call.fn();page.fail(Error('late error'));assert.equal(page.markup,before);
 });
-
-test('Studio displays a scoped recovery view only if it has genuinely not loaded',()=>{
+test('Studio distinguishes slow startup from an actual failed import',()=>{
  const page=fakePage(false);
  for(const call of [...page.calls.values()])if(call.ms===9000)call.fn();
- assert.match(page.markup,/Não foi possível iniciar o aplicativo/);
- assert.match(page.markup,/Tentar novamente/);
- assert.match(page.markup,/index.html/);
- assert.doesNotMatch(page.markup,/background:#171e30/);
+ assert.equal(page.slowMessage,'Ainda carregando…');assert.equal(page.hasRetry,true);assert.doesNotMatch(page.markup,/Não foi possível iniciar/);
+ page.fail(Error('module failure'));
+ assert.match(page.markup,/Não foi possível iniciar o aplicativo/);assert.match(page.markup,/Tentar novamente/);assert.match(page.markup,/index.html/);
 });
-
 test('Studio render handles individual view failures without losing the navigation',()=>{
  const app=read('v2/app.js');
  assert.ok(app.includes("window.dispatchEvent(new Event('cfop:ready'))"));

@@ -7,7 +7,7 @@ const html=read('../../importer.html'),trainer=read('../../assets/js/library-tra
 const library=read('../cloud/libraries.mjs');
 
 test('publication is available through the authorized profile, without duplicated header controls',()=>{
- const profile=app.slice(app.indexOf("if(page==='profile')return"),app.indexOf(";if(page==='more')"));
+ const profile=app.slice(app.indexOf("function profileLayout()"),app.indexOf("function updateProfileTab"));
  assert.match(profile,/isAdmin\(\)/);assert.match(profile,/Minhas bibliotecas/);assert.match(profile,/href="importer.html"/);
  assert.doesNotMatch(app.slice(app.indexOf('function render(){'),app.indexOf('function tick()')),/studio-admin-publish/);
 });

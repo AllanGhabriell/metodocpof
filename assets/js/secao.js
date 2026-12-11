@@ -1129,6 +1129,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let feedbackAudio = null;
   function playTrainerClick() {
     try {
+      if(localStorage.getItem('cfop-trainer-sound')==='false')return;
       const AudioContextType = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextType) return;
       if (!feedbackAudio) feedbackAudio = new AudioContextType();
