@@ -154,6 +154,7 @@ async function authFetch(path,method='POST',payload=null,token=null){
 }
 function acceptSession(result){
  if(!result?.access_token||!result?.refresh_token||!result?.user?.id)throw Error('A sessão retornada está incompleta.');
+ if(cloudUser()?.id!==result.user.id)admin=false;
  session={access_token:result.access_token,refresh_token:result.refresh_token,expires_at:Date.now()+Math.max(60,Number(result.expires_in)||3600)*1000,user:result.user};
  restoreAccountDisplay();save(AUTH,session);setStatus('autenticado');
 }
@@ -178,12 +179,12 @@ export function signInWithGoogle(){
 }
 export async function signIn(email,password){
  const r=await authFetch('token?grant_type=password','POST',{email:String(email).trim(),password:String(password)});
- acceptSession(r);await postLogin();return true;
+ acceptSession(r);postLogin().catch(()=>{});return true;
 }
 export async function signUp(email,password){
  const redirect_to=location.origin+location.pathname;
  const r=await authFetch('signup?redirect_to='+encodeURIComponent(redirect_to),'POST',{email:String(email).trim(),password:String(password)});
- if(r.access_token){acceptSession(r);await postLogin();return 'Conta criada e conectada.'}
+ if(r.access_token){acceptSession(r);postLogin().catch(()=>{});return 'Conta criada e conectada.'}
  setStatus('confirmar-email');return 'Cadastro solicitado. Confira seu e-mail para confirmar a conta.';
 }
 export async function recoverPassword(email){
@@ -198,8 +199,9 @@ export async function updatePassword(password){
 }
 export async function signOut(){
  const old=session?.access_token;
+ session=null;admin=false;restoreAccountDisplay();accountXp=0;serverXp=0;accountMessages=[];accountRestriction={bannedAt:null,bannedReason:'',suspendedUntil:null,suspensionReason:''};save(AUTH,null);setStatus('desconectado');
  try{if(old)await authFetch('logout','POST',{},old)}catch{}
- session=null;admin=false;restoreAccountDisplay();accountXp=0;serverXp=0;accountMessages=[];accountRestriction={bannedAt:null,bannedReason:'',suspendedUntil:null,suspensionReason:''};save(AUTH,null);setStatus('desconectado');return true;
+ return true;
 }
 async function rest(table,{method='GET',query='',body=null,anon=false,prefer=''}={}){
  if(!anon)await token();
@@ -352,8 +354,12 @@ async function remoteState(){
  return rows?.[0]||null;
 }
 async function syncIteration(){
+ const owner=cloudUser()?.id;
  for(let tries=0;tries<4;tries++){
-  const remote=await remoteState(),local=localData(),merged=mergeData(local,remote?.payload||{});
+  if(cloudUser()?.id!==owner)return false;
+  const remote=await remoteState();
+  if(cloudUser()?.id!==owner)return false;
+  const local=localData(),merged=mergeData(local,remote?.payload||{});
   const sameLocal=JSON.stringify(local)===JSON.stringify(merged);
   if(remote&&JSON.stringify(remote.payload)===JSON.stringify(merged)){
    if(!sameLocal)hydrate(merged);
@@ -366,6 +372,7 @@ async function syncIteration(){
   }else{
    saved=await rest('cfop_user_state',{method:'POST',body,prefer:'resolution=ignore-duplicates,return=representation'});
   }
+  if(cloudUser()?.id!==owner)return false;
   if(Array.isArray(saved)&&saved.length){
    // Uma exclusão feita enquanto a rede respondia não pode ser sobrescrita por um snapshot antigo.
    if(JSON.stringify(localData())!==JSON.stringify(local)){queue=true;lastSynced=Date.now();return true}
@@ -378,7 +385,7 @@ export async function syncCloud(){
  if(!isAuthenticated()||muted){return false}
  if(busy){queue=true;return false}
  busy=true;setStatus('sincronizando');
- try{await syncIteration();return true}
+ try{return await syncIteration()}
  catch(err){setStatus('erro-sincronizacao',err.message);throw err}
  finally{busy=false;if(queue){queue=false;setTimeout(()=>syncCloud().catch(()=>{}),500)}}
 }
