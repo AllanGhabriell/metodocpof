@@ -64,7 +64,8 @@ test('Studio render handles individual view failures without losing the navigati
  assert.ok(app.includes("data-action=\"reload-view\""));
  assert.ok(app.includes("if(b.dataset.action==='reload-view')"));
  assert.ok(app.includes('readLocalTimes()'));
- assert.ok(app.includes('<nav class="original-studio-nav"'));
+ assert.ok(app.includes('class="original-back"'));
+ assert.ok(app.includes('href="index.html" class="secondary">Voltar ao início'));
 });
 
 test('Studio background has exactly one blue source and no old purple pseudo layers',()=>{

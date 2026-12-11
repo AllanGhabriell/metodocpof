@@ -9,15 +9,11 @@ const app=read('v2/app.js');
 const style=read('assets/css/studio-admin-mobile.css');
 const html=read('studio.html');
 
-test('mobile admin controls are separate from top header and only shown to admins',()=>{
- const header=app.indexOf('<header class="original-studio-header">');
- const nav=app.indexOf('<nav class="original-studio-nav"');
- const panel=app.indexOf('<details class="studio-mobile-admin-menu"');
- const main=app.indexOf('<main class="original-studio-content"');
- assert.ok(header>=0&&nav>header&&panel>nav&&main>panel);
- assert.match(app,/\(isAdmin\(\)\?'<details class="studio-mobile-admin-menu"/);
- assert.match(app,/<a href="importer\.html" class="studio-mobile-admin-publish"/);
- assert.match(app,/data-page="admin-users" class="studio-mobile-admin-manage"/);
+test('mobile and desktop share the authorized profile administration group',()=>{
+ const profile=app.slice(app.indexOf("if(page==='profile')return"),app.indexOf(";if(page==='more')"));
+ assert.match(profile,/isAdmin\(\)/);assert.match(profile,/class="card cfop-group profile-admin-hub"/);
+ assert.match(profile,/href="importer.html"/);assert.match(profile,/data-page="admin-users"/);
+ assert.doesNotMatch(app.slice(app.indexOf('function render(){'),app.indexOf('function tick()')),/studio-mobile-admin-menu/);
 });
 test('header has three responsive columns and ADM buttons are hidden only at mobile sizes',()=>{
  assert.match(style,/@media \(max-width:860px\)/);

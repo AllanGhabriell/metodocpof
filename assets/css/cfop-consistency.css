@@ -9,7 +9,7 @@ html.studio-page,body.studio-page{
 body.studio-page .original-studio-header{display:grid!important;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;width:min(1040px,calc(100% - 24px));padding:10px 12px;margin:12px auto 0;min-height:0;background:rgba(9,23,46,.78)!important;border:1px solid var(--cfop-line);border-radius:15px}
 body.studio-page .original-studio-header .original-back{display:grid;place-items:center;width:44px;height:44px}
 body.studio-page .original-studio-header .studio-brand-mark{min-width:0;font-size:clamp(16px,3vw,23px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.studio-page .studio-page-identity{display:block;min-width:0;text-align:right}
+body.studio-page .original-studio-header .studio-page-identity{display:block!important;min-width:0;text-align:right}
 body.studio-page .studio-page-identity strong{font-size:14px}
 body.studio-page .original-studio-content{width:min(1040px,calc(100% - 24px));margin:14px auto 36px;padding-bottom:0;display:grid;gap:var(--cfop-gap);min-width:0}
 body.studio-page .original-studio-content h1{font-size:clamp(20px,3vw,27px);line-height:1.25;margin:0 0 4px}
@@ -50,9 +50,9 @@ body.studio-page .cfop-share-fold .academy-share-actions{display:grid;grid-templ
 body.studio-page #cfop-share-status:empty{display:none}
 body.studio-page .academy-privacy-note{font-size:12px;opacity:.8;margin:0}
 body.studio-page .original-studio-footer{margin:8px 0 0;font-size:11px}
-@media(max-width:600px){
+@media(max-width:860px){
  body.studio-page .original-studio-header{grid-template-columns:44px minmax(0,1fr);gap:6px;padding:8px}
- body.studio-page .studio-page-identity{grid-column:2;text-align:left;margin:0;line-height:1}
+ body.studio-page .original-studio-header .studio-page-identity{grid-column:2;text-align:left;margin:0;line-height:1}
  body.studio-page .original-back{grid-row:1/3}
  body.studio-page .original-studio-content .studio-two,body.studio-page .original-studio-content .split,body.studio-page .academy-insight-grid{grid-template-columns:1fr;gap:10px}
  body.studio-page .academy-dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -63,3 +63,10 @@ body.studio-page .original-studio-footer{margin:8px 0 0;font-size:11px}
 }
 
 body.studio-page .academy-achievement-collection:focus-within{outline-offset:3px}
+
+body.studio-page .original-studio-content .academy-profile-person p:empty{display:none}
+body.studio-page .original-studio-content .journey-profile{display:grid;gap:10px}
+body.studio-page .journey-identity{padding:12px 14px}
+body.studio-page .journey-title-row{margin:0 0 5px}
+body.studio-page .journey-title-row strong{font-size:clamp(17px,3vw,24px)}
+body.studio-page .academy-profile-settings .profile-fold{margin:0}

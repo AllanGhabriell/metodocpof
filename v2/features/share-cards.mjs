@@ -130,7 +130,7 @@ export function shareSection(){
  const records=progressData().records||[],s=achievementStats(records),badges=earnedAchievements(records);
  return '<section class="card academy-share-panel">'+
  '<h2>Conquistas</h2><p>'+badges.filter(b=>b.earned).length+' de '+badges.length+' desbloqueadas</p>'+
- '<div class="academy-achievement-collection">'+badges.map(b=>'<article class="'+(b.earned?'earned':'locked')+'">'+
+ '<div class="academy-achievement-collection" tabindex="0" role="region" aria-label="Lista de conquistas">'+badges.map(b=>'<article class="'+(b.earned?'earned':'locked')+'">'+
  '<span class="cfop-medal">'+"<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"14\" r=\"6\"/><path d=\"m6 3 3 6m9-6-3 6M9 3h6m-3 8v6m-3-3h6\"/></svg>"+'</span><div><strong>'+b.title+'</strong><small>'+b.subtitle+' · '+b.xp+' XP</small></div>'+
  (b.earned?'<button type="button" data-share="achievement" data-achievement="'+b.id+'" data-share-action="native">Compartilhar</button>':'<small>Bloqueada</small>')+
  '</article>').join('')+'</div>'+ 

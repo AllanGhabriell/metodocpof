@@ -107,7 +107,7 @@ export function journeyPanel(xp,records=[]){
  '<details class="profile-fold"><summary><strong>Minha coleção e aparência</strong><span aria-hidden="true">⌄</span></summary><div class="profile-fold-content">'+
  ''+
  '<div class="journey-cosmetics">'+['title',...kinds].map(group).join('')+'</div><p id="journey-status" class="muted">'+esc(message)+'</p></div></details>'+
- '<details class="profile-fold"><summary><strong>Meu aprendizado e objetivos</strong><span aria-hidden="true">⌄</span></summary><div class="profile-fold-content">'+
+ '<details class="profile-fold"><summary><strong>Meu aprendizado e objetivos (opcional)</strong><span aria-hidden="true">⌄</span></summary><div class="profile-fold-content">'+
  ''+
  '<form id="journey-answers-form" class="studio-form">'+
  '<label>Meu foco atual<select name="focus" class="field">'+
