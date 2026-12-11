@@ -112,7 +112,8 @@ function consultationPage(){
  const originalAllowed=source==='original'&&(defaultForStage(caseFilter)==='original'||(isOriginalOwner()&&originalBaseInfo().state==='active'));
  const cases=consultationCases(caseFilter,{source,originalAllowed,rows:libraryCases(caseFilter)});
  const selected=cases[Math.min(activeCase,Math.max(0,cases.length-1))]||null;
- const validOptions=libraryList().filter(l=>l.is_public&&(l.id===source||publicCasesInStage(l.id,caseFilter)>0));
+ const countsReady=!!publicLibraryStatus().lastSync;
+ const validOptions=libraryList().filter(l=>l.is_public&&(l.id===source||!countsReady||publicCasesInStage(l.id,caseFilter)>0));
  const originalOption=caseFilter!=='oll'&&(defaultForStage(caseFilter)==='original'||(isOriginalOwner()&&originalBaseInfo().state==='active'));
  const options=(originalOption?'<option value="original" '+(source==='original'?'selected':'')+'>Original</option>':'')+
  validOptions.map(l=>'<option value="'+escapeHtml(l.id)+'" '+(source===l.id?'selected':'')+'>'+escapeHtml(l.title)+'</option>').join('');
