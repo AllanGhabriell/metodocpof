@@ -1,0 +1,4 @@
+const KEYS={sound:'cfop-trainer-sound',glow:'cfop-pointer-glow'};
+export function preferenceValue(kind){try{return localStorage.getItem(KEYS[kind])!=='false'}catch{return true}}
+export function setPreference(kind,enabled){if(!Object.hasOwn(KEYS,kind))return false;try{localStorage.setItem(KEYS[kind],String(Boolean(enabled)));return true}catch{return false}}
+export function interfacePreferences(){return '<section class="profile-pref-content"><h2>Interface</h2>'+[['sound','Sons do treinamento'],['glow','Efeito de luz do cursor']].map(([id,label])=>'<div class="profile-pref-row"><span>'+label+'</span><button type="button" class="profile-switch" role="switch" aria-label="'+label+'" aria-checked="'+preferenceValue(id)+'" data-profile-setting="'+id+'"><span aria-hidden="true"></span></button></div>').join('')+'<p class="muted">Preferências deste dispositivo.</p><p id="profile-pref-status" role="status"></p></section>'}

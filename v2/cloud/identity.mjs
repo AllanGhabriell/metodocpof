@@ -47,8 +47,8 @@ async function fetchIdentity(id){
   const old=cachedIdentity(id);
   profile={userId:id,nickname:old?.nickname||'',avatar:old?.avatar||null,ready:false,
    nameLocked:!!old?.nameLocked,avatarBlocked:!!old?.avatarBlocked,quota:old?.quota||null,
-   error:'Perfil offline: '+e.message};
-  lastMessage='Não consegui verificar seu perfil: '+e.message;
+   error:'Não foi possível atualizar o perfil agora.'};
+  lastMessage='Não foi possível verificar o perfil agora.';
  }
  announce();return profile;
 }
@@ -60,12 +60,12 @@ export async function saveIdentity({name=null,avatar=undefined}={}){
  if(requested!==null&&['cubista anônimo','cubista anonimo'].includes(requested.toLocaleLowerCase('pt-BR')))
   throw Error('Cubista Anônimo é reservado para visitantes sem conta.');
  if(avatar!==undefined&&avatar!==null&&(!avatar.startsWith('data:image/webp;base64,')||avatar.length>80000))
-  throw Error('A imagem precisa ser compactada em WebP e ter até 60 KB.');
+  throw Error('Não foi possível preparar esta foto. Escolha outra imagem.');
  const uid=cloudUser()?.id;
  const results=await cloudTable('rpc/cfop_set_identity',{method:'POST',body:{
   p_new_name:requested,p_set_avatar:avatar!==undefined,p_avatar_data:avatar??null
  }});
- if(!Array.isArray(results)||!results[0]?.nickname)throw Error('O banco não confirmou o perfil.');
+ if(!Array.isArray(results)||!results[0]?.nickname)throw Error('Não foi possível confirmar a alteração do perfil.');
  if(cloudUser()?.id!==uid)throw Error('A conta mudou durante o salvamento.');
  if(identityFlight?.id===uid)await identityFlight.promise;
  if(cloudUser()?.id!==uid)throw Error('A conta mudou durante o salvamento.');

@@ -1,6 +1,6 @@
 import {academyActivityData,academyDashboard} from './academy-insights.mjs?v=20261106-delete-fix-3';
 import {adminXpAdjustment,serverXpBalance} from '../cloud/cloud.mjs?v=20261031-58';
-import {identityState,identityPanel} from '../cloud/identity.mjs';
+import {identityState,identityPanel} from '../cloud/identity.mjs?v=20261103-profile-2';
 import {achievementBonus,earnedAchievements} from './achievements.mjs?v=20261031-rpg-2';
 import {levelFromXp} from './progression.mjs?v=20261031-rpg-2';
 import {journeyPanel,journeyIdentity} from './journey.mjs?v=20261031-rpg-3';
@@ -48,25 +48,13 @@ export function planPage(){
  '<h2 class="studio-h2">Meta e lembrete</h2><form class="studio-form" id="studio-reminder-form"><label>Meta diária (minutos)<input name="goal" type="number" min="5" max="240" value="'+data.goal+'" class="field" required></label><label>Horário<input type="time" name="time" class="field" value="'+esc(data.reminder||'19:00')+'" required></label><button type="submit">Salvar lembrete</button></form><button type="button" class="secondary" data-progress="notifications">Permitir notificações</button>'+
  '<p class="muted">Sem push em segundo plano: as notificações só são verificadas enquanto o site estiver aberto e autorizado.</p></section></div>';
 }
-export function profilePage(){
+export function profilePage(section='identity'){
  const id=identityState(),rank=journeyIdentity(progressSummary().xp);
- const n=id.nickname||'Cubista',initial=(n[0]||'C').toUpperCase();
- const photo=id.avatar?'<img src="'+id.avatar+'" alt="Foto de perfil" class="academy-profile-photo">':esc(initial);
- return '<section class="academy-profile-hero">'+
- '<div class="academy-profile-main"><div class="academy-profile-big-avatar journey-frame-'+esc(rank.frame)+'" aria-hidden="true">'+photo+'</div>'+
- '<div class="academy-profile-person"><h1 class="journey-name-'+esc(rank.name)+'">'+esc(n)+'</h1> <p>'+
- (id.userId?'':'Visitante · dados neste aparelho')+
- '</p></div></div>'+
- '</section>'+ 
- journeyPanel(progressSummary().xp,data.records)+(id.userId?'<details class="card cfop-group"><summary>Nome e foto</summary><div class="cfop-group-body">'+identityPanel()+'</div></details>':'')+
- '<section class="card academy-profile-settings"><div class="academy-settings-head">'+
- '<h2>Dados</h2></div>'+
- '<details class="profile-fold"><summary><span><strong>Backup e dados</strong></span>'+
- '<span aria-hidden="true">⌄</span></summary><div class="profile-fold-content">'+
- '<p class="muted">Visitantes dependem deste navegador; contas conectadas podem sincronizar seus dados. Um backup JSON é recomendado antes de trocar de aparelho.</p>'+
- '<div class="studio-actions"><button data-progress="backup">Exportar dados</button>'+
- '<button class="secondary" data-progress="restore">Importar dados</button></div>'+
- '<input type="file" id="studio-file" accept=".json,application/json" hidden></div></details></section>';
+ if(section==='appearance')return (id.userId?'<section class="profile-pref-content"><h2>Nome e foto</h2>'+identityPanel()+'</section>':'')+journeyPanel(rank.xp,data.records,'collection');
+ if(section==='goals')return journeyPanel(rank.xp,data.records,'goals');
+ if(section==='data')return '<section class="profile-pref-content"><h2>Backup e recuperação</h2><p class="muted">Guarde uma cópia antes de trocar de dispositivo.</p><div class="studio-actions"><button data-progress="backup">Exportar dados</button><button class="secondary" data-progress="restore">Importar dados</button></div><input type="file" id="studio-file" accept=".json,application/json" hidden></section>';
+ const n=id.nickname||'Cubista',initial=(n[0]||'C').toUpperCase(),photo=id.avatar?'<img src="'+esc(id.avatar)+'" alt="Foto de perfil" class="academy-profile-photo">':esc(initial);
+ return '<section class="academy-profile-hero profile-unified journey-bg-'+esc(rank.background)+' journey-aura-'+esc(rank.aura)+'"><div class="academy-profile-main"><div class="academy-profile-big-avatar journey-frame-'+esc(rank.frame)+'">'+photo+'</div><div class="academy-profile-person"><h1 class="journey-name-'+esc(rank.name)+'">'+esc(n)+'</h1><div class="profile-rank-line"><strong>'+esc(rank.title)+'</strong>'+(rank.creator?'<span class="journey-creator-mark">CRIADOR</span>':'')+'</div>'+(rank.creator?'<small>Patente Divina</small>':(!id.userId?'<small>Visitante</small>':''))+'</div><button type="button" class="profile-gear secondary" data-profile-tab="appearance" aria-controls="profile-panel-appearance" aria-label="Personalizar meu perfil" title="Personalizar meu perfil"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m10 2-.5 3-2 .9-2.5-1.7-2.8 2.8L4 9.5l-.8 2L0 12v2l3.2.5.8 2-1.8 2.3 2.8 2.8 2.5-1.7 2 .9.5 3h4l.5-3 2-.9 2.5 1.7 2.8-2.8-1.8-2.3.8-2L24 14v-2l-3.2-.5-.8-2 1.8-2.3-2.8-2.8-2.5 1.7-2-.9-.5-3Z" transform="translate(1 0) scale(.92)"/></svg></button></div><div class="profile-xp-line"><span>Nível '+rank.level+'</span><strong>'+rank.xp.toLocaleString('pt-BR')+' XP</strong></div><div class="journey-meter" role="progressbar" aria-label="Progresso até o próximo nível" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+rank.percent+'"><span style="width:'+rank.percent+'%"></span></div><small>'+(rank.needed?rank.earned+' / '+rank.needed+' XP para o próximo nível':'Nível máximo')+'</small></section>';
 }
 
 function downloadJSON(name,obj){const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}

@@ -17,37 +17,24 @@
 <link rel="stylesheet" href="assets/css/notice-banner.css?v=20261031-admin-2">
 <link rel="stylesheet" href="assets/css/journey.css?v=20261031-1">
 <link rel="stylesheet" href="assets/css/studio-admin-mobile.css?v=20261031-1">
-<link rel="stylesheet" href="assets/css/cfop-consistency.css?v=5.09">
-<link rel="stylesheet" href="assets/css/home-backdrop.css?v=5.09">
+<link rel="stylesheet" href="assets/css/cfop-consistency.css?v=5.10">
+<link rel="stylesheet" href="assets/css/home-backdrop.css?v=5.10">
 <link rel="icon" type="image/svg+xml" sizes="any" href="assets/icons/academia-cfop.svg?v=20261031-1">
 </head>
 <body class="studio-page"><div id="root"><main class="studio-loading-screen" role="status" aria-live="polite"><span class="studio-loading-logo">Academia <strong>CFOP</strong></span><span class="studio-loading-indicator" aria-hidden="true"></span><p>Preparando seu espaço de treino…</p></main></div><script>
 (function(){
- var ready=false,shown=false;
- function hasApp(){
-  return !!document.querySelector('#root > .original-studio, #root > .app');
- }
- function show(){
-  // Não substituir a interface se ela já foi carregada.
-  if(ready||shown||hasApp())return;
-  shown=true;
-  var root=document.getElementById('root');
-  if(!root)return;
-  root.innerHTML='<main class="academy-load-error" role="alert"><span class="academy-error-symbol" aria-hidden="true">!</span><h1>Não foi possível iniciar o aplicativo</h1><p>Seu progresso permanece salvo. Talvez algum arquivo ainda esteja sendo atualizado. Tente novamente.</p><div class="academy-load-actions"><button id="cfop-retry" type="button">Tentar novamente</button><a href="index.html">Voltar ao início</a></div></main>';
-  document.getElementById('cfop-retry').addEventListener('click',function(){location.reload()});
- }
- var watchdog=setTimeout(show,9000);
- window.addEventListener('cfop:ready',function(){ready=true;clearTimeout(watchdog);});
- window.addEventListener('error',function(e){
-  if(e.target&&e.target.tagName==='SCRIPT'&&!hasApp())setTimeout(show,500);
- },true);
- window.addEventListener('unhandledrejection',function(){
-  if(!hasApp())setTimeout(show,900);
- });
-
+ let ready=false,failed=false;
+ const root=document.getElementById('root');
+ const hasApp=()=>!!root.querySelector('.original-studio');
+ function retry(){const url=new URL(location.href);url.searchParams.set('v','5.10');url.searchParams.set('retry',String(Date.now()));location.replace(url)}
+ function button(){return '<button id="cfop-retry" type="button">Tentar novamente</button><a href="index.html">Voltar ao início</a>'}
+ function slow(){if(ready||failed||hasApp())return;const p=root.querySelector('.studio-loading-screen p');if(p)p.textContent='Ainda carregando…';if(!root.querySelector('#cfop-retry')){const actions=document.createElement('div');actions.className='academy-load-actions';actions.innerHTML=button();root.querySelector('.studio-loading-screen')?.append(actions);root.querySelector('#cfop-retry')?.addEventListener('click',retry)}}
+ const watchdog=setTimeout(slow,9000);
+ window.addEventListener('cfop:ready',()=>{ready=true;clearTimeout(watchdog)},{once:true});
+ window.cfopStartupFailure=error=>{console.error('Falha ao carregar Studio',error);if(ready||hasApp())return;failed=true;clearTimeout(watchdog);root.innerHTML='<main class="academy-load-error" role="alert"><span class="academy-error-symbol" aria-hidden="true">!</span><h1>Não foi possível iniciar o aplicativo</h1><p>Confira sua conexão e tente novamente.</p><div class="academy-load-actions">'+button()+'</div></main>';root.querySelector('#cfop-retry')?.addEventListener('click',retry)};
 })();
-</script><script type="module" src="./v2/app.js?v=20261210-ui-v509"></script><script defer src="./v2/cursor-glow.js?v=20261030-31"></script>
-  <script defer src="assets/js/version-badge.js?v=5.09"></script>
-<script defer src="assets/js/release-refresh.js?v=5.09"></script>
+</script><script type="module">import('./v2/app.js?v=20261210-ui-v510').then(()=>{if(!document.querySelector('#root > .original-studio'))window.cfopStartupFailure(new Error('Studio não inicializado'))}).catch(window.cfopStartupFailure);</script><script defer src="./v2/cursor-glow.js?v=5.10"></script>
+  <script defer src="assets/js/version-badge.js?v=5.10"></script>
+<script defer src="assets/js/release-refresh.js?v=5.10"></script>
 </body>
 </html>

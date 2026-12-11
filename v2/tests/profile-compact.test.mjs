@@ -19,9 +19,9 @@ test('focus and all eight answers remain in the compact form; performance report
  const app=read('../app.js');assert.match(app,/formDraft/);assert.match(app,/data-profile-scroll/);
 });
 test('backend technical panel is absent for all profiles; administrative actions remain gated',()=>{
- const cloud=read('../cloud/cloud.mjs').split('export function cloudPanel()')[1];
+ const cloud=read('../cloud/cloud.mjs').split('export function cloudPanel(')[1];
  assert.doesNotMatch(cloud,/Projeto conectado|Identificador da conta|account-advanced|data-cloud="copyid"/);
  assert.match(cloud,/data-cloud="sync"/);assert.match(cloud,/data-cloud="logout"/);
- const app=read('../app.js'),profile=app.slice(app.indexOf("if(page==='profile')return"),app.indexOf(";if(page==='more')"));
+ const app=read('../app.js'),profile=app.slice(app.indexOf("function profileLayout()"),app.indexOf("function updateProfileTab"));
  assert.match(profile,/isAdmin\(\)/);assert.match(profile,/Minhas bibliotecas/);
 });

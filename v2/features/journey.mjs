@@ -94,7 +94,7 @@ function report(records=[]){
  '<div class="journey-stages">'+['cross','f2l','oll','pll'].map(s=>'<div><strong>'+s.toUpperCase()+'</strong><span>'+counts[s]+' práticas de casos registradas</span></div>').join('')+'</div>'+
  '<ul>'+suggestions.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><small>Essas recomendações são estimativas; não são avaliação certificada nem exigem estudar todas as etapas.</small></div>';
 }
-export function journeyPanel(xp,records=[]){
+export function journeyPanel(xp,records=[],section='all'){
  ensure();const p=journeyIdentity(xp),items=journeyCatalog(),current=journey.equipped;
  const availableTitlesList=availableTitles(500,items);
  const group=kind=>{
@@ -104,15 +104,11 @@ export function journeyPanel(xp,records=[]){
   const ordered=[...options.filter(unlocked),...options.filter(r=>!unlocked(r))];
   const selected=options.find(r=>r.id===current[kind]&&unlocked(r));
   const fallback=kind==='title'?(p.creator?'Patente Divina':'Patente atual'):'Visual clássico';
-  const row=(id,title,meta,locked=false)=>'<label class="journey-choice'+(locked?' is-locked':'')+'"><input type="radio" name="equip-'+esc(kind)+'" data-journey-equip="'+esc(kind)+'" value="'+esc(id)+'" '+((selected?.id||'')===id?'checked':'')+' '+(locked?'disabled':'')+'><span class="journey-choice-name">'+esc(title)+'</span>'+(meta?'<small>'+esc(meta)+'</small>':'')+'</label>';
+  const row=(id,title,meta,locked=false)=>'<label class="journey-choice'+(locked?' is-locked':'')+'"><input type="radio" name="equip-'+esc(kind)+'" data-journey-equip="'+esc(kind)+'" value="'+esc(id)+'" '+((selected?.id||'')===id?'checked':'')+' '+(locked?'disabled':'')+'><span class="journey-radio-mark" aria-hidden="true"></span><span class="journey-choice-name">'+esc(title)+'</span>'+(meta?'<small>'+esc(meta)+'</small>':'')+'</label>';
   return '<details class="profile-fold journey-category" name="journey-category" data-profile-group="equip-'+esc(kind)+'"><summary><strong>'+esc(label)+'</strong><span class="journey-current-choice">'+esc(selected?.title||fallback)+'</span><span aria-hidden="true" class="journey-chevron"></span></summary><div class="journey-choice-list" data-profile-scroll="'+esc(kind)+'" tabindex="0" role="group" aria-label="'+esc(label)+'">'+row('',fallback,'')+ordered.map(r=>row(r.id,r.title,'Nv. '+r.min_level+(unlocked(r)?'':' · Bloqueado'),!unlocked(r))).join('')+'</div></details>';
  };
- return '<section class="card journey-profile"><div class="journey-identity journey-bg-'+esc(p.background)+' journey-aura-'+esc(p.aura)+'"><div class="journey-title-row"><strong>'+esc(p.title)+'</strong>'+(p.creator?'<span class="journey-creator-mark">✦ CRIADOR</span>':'')+'</div>'+
- '<p>'+(p.creator?'Patente Divina · Nível '+p.level+' · ':('Nível '+p.level+' · '))+p.xp.toLocaleString('pt-BR')+' XP</p><div class="journey-meter"><span style="width:'+p.percent+'%"></span></div><small>'+(p.needed?p.earned+' / '+p.needed+' XP para o próximo nível':'Nível máximo')+'</small></div>'+
- '<details class="profile-fold journey-collection" data-profile-group="collection"><summary><strong>Minha coleção e aparência</strong><span aria-hidden="true" class="journey-chevron"></span></summary><div class="profile-fold-content">'+
- ''+
- '<div class="journey-cosmetics">'+['title',...kinds].map(group).join('')+'</div><p id="journey-status" class="muted">'+esc(message)+'</p></div></details>'+
- '<details class="profile-fold journey-goals" data-profile-group="goals"><summary><strong>Meu aprendizado e objetivos (opcional)</strong><span aria-hidden="true" class="journey-chevron"></span></summary><div class="profile-fold-content">'+
+ const collection='<div class="profile-pref-content journey-collection" data-profile-group="collection"><h2>Minha coleção e aparência</h2><div class="journey-cosmetics">'+['title',...kinds].map(group).join('')+'</div><p id="journey-status" class="muted" role="status">'+esc(message)+'</p></div>';
+ const goals= '<section class="profile-pref-content journey-goals" data-profile-group="goals"><h2>Meu aprendizado e objetivos (opcional)</h2>'+
  ''+
  '<form id="journey-answers-form" class="studio-form">'+
  '<label>Meu foco atual<select name="focus" class="field">'+
@@ -127,7 +123,8 @@ export function journeyPanel(xp,records=[]){
  select('Como está seu F2L?',[['needs','Tenho dificuldade'],['learning','Estou aprendendo'],['comfortable','Já pratico bem'],['advanced','Uso técnicas avançadas']],'f2l')+
  select('Como está seu OLL?',[['needs','Tenho dificuldade'],['learning','Método iniciante / 2-Look'],['comfortable','Alguns casos avançados'],['advanced','Full OLL']],'oll')+
  select('Como está seu PLL?',[['needs','Tenho dificuldade'],['learning','2-Look PLL'],['comfortable','Alguns PLLs'],['advanced','Conheço os 21 PLLs']],'pll')+
- '</div></details><button type="submit">Salvar preferências</button></form><p id="journey-answers-status" class="muted" role="status">'+esc(message)+'</p></div></details></section>';
+ '</div></details><button type="submit">Salvar preferências</button></form><p id="journey-answers-status" class="muted" role="status">'+esc(message)+'</p></section>';
+ return section==='collection'?collection:section==='goals'?goals:collection+goals;
 }
 export function journeyEquip(kind,id,level){
  ensure();if(!['title',...kinds].includes(kind))return false;

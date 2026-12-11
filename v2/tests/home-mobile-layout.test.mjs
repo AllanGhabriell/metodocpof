@@ -23,9 +23,9 @@ test('training cards are 2x2 with a normal-width CROSS card on mobile',()=>{
 test('menu remains keyboard-accessible and touchable in mobile format',()=>{
  assert.match(home,/<summary class="academy-rail-link" aria-label="Abrir menu de ferramentas">/);
  assert.match(home,/class="academy-home-rail"/);
- assert.match(home,/href="studio.html\?page=learn&amp;v=5.09"/);
- assert.match(home,/href="studio.html\?page=dashboard&amp;v=5.09"/);
- assert.match(home,/href="studio.html\?page=profile&amp;v=5.09"/);
+ assert.match(home,/href="studio.html\?page=learn&amp;v=5.10"/);
+ assert.match(home,/href="studio.html\?page=dashboard&amp;v=5.10"/);
+ assert.match(home,/href="studio.html\?page=profile&amp;v=5.10"/);
  assert.match(css,/max-height:min\(65dvh,430px\);overflow-y:auto/);
  assert.match(css,/min-height:44px;display:flex;align-items:center/);
 });
