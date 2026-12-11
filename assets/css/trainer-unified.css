@@ -993,3 +993,14 @@ body[data-set] .trainer-gallery-advanced .trainer-gallery-select-actions{margin-
 body[data-set] .trainer-gallery-apply-actions #gallery-exclude{background:#235b89;color:#fff}
 body[data-set] .trainer-gallery-apply-actions #gallery-include{background:#173a5a;color:#e0f1ff}
 @media(max-width:560px){body[data-set] .trainer-gallery-search-label{width:100%}body[data-set] .trainer-gallery-apply-actions button{flex:1 1 130px}body[data-set] .trainer-gallery-tools{gap:8px}}
+
+/* 5.12: overlay is a direct child of body, outside the content stacking context.
+   Layers: header 5000, settings 5200, editor 9000, image editor 9999. */
+body[data-set] > #menu-panel{position:fixed;z-index:5200;box-sizing:border-box;overscroll-behavior:contain;overflow-x:hidden;overflow-y:auto;isolation:isolate}
+body[data-set] > #menu-panel .settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+body[data-set] > #menu-panel .panel-close{display:grid;place-items:center;min-width:40px;width:40px;min-height:40px;height:40px;padding:0;margin:0;line-height:1}
+body[data-set] > #menu-panel .settings-card{min-width:0}
+body[data-set] > #menu-panel .line-setting > :first-child{min-width:0;overflow-wrap:anywhere}
+body[data-set] > #menu-panel .switch{flex:0 0 46px}
+body[data-set] > #menu-panel .settings-card :is(.btn,button:not(.switch)){display:inline-flex;align-items:center;justify-content:center;text-align:center}
+@media(max-width:760px){body[data-set] > #menu-panel{top:max(12px,env(safe-area-inset-top,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));left:12px;right:12px;width:auto;max-width:none;max-height:none}}

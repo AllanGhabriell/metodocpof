@@ -1245,10 +1245,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function openMenu() {
     menuPanel.setAttribute('aria-hidden', 'false');
+    menuBtn.setAttribute('aria-expanded', 'true');
   }
 
   function closeMenu() {
     menuPanel.setAttribute('aria-hidden', 'true');
+    menuBtn.setAttribute('aria-expanded', 'false');
   }
 
   const COACH_MODE_TITLES={

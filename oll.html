@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="assets/css/global.css?v=20261031-xp1k">
 <link rel="stylesheet" href="assets/css/cursor-glow.css?v=1">
 <link rel="stylesheet" href="assets/css/academy.css?v=20261030-1">
-<link rel="stylesheet" href="assets/css/trainer-unified.css?v=20261106-bulk-cases-1">
+<link rel="stylesheet" href="assets/css/trainer-unified.css?v=5.12">
 <link rel="stylesheet" href="assets/css/trainer-quick-editor.css?v=20261109-2">
 <link rel="stylesheet" href="assets/css/admin-workspace.css?v=5.11">
 <link rel="icon" type="image/svg+xml" sizes="any" href="assets/icons/academia-cfop.svg?v=20261031-1">
@@ -18,7 +18,7 @@
   <header class="topbar">
     <button id="back-btn" class="icon-btn" aria-label="Voltar">←</button>
     <div class="trainer-top-brand">Academia <span>CFOP</span></div><div class="header-right">
-      <button id="menu-btn" class="icon-btn has-tooltip" aria-label="Abrir configurações" data-tooltip="Atalho: M">Menu</button>
+      <button id="menu-btn" aria-controls="menu-panel" aria-expanded="false" class="icon-btn has-tooltip" aria-label="Abrir configurações" data-tooltip="Atalho: M">Menu</button>
     </div>
   </header>
 
@@ -117,6 +117,11 @@
     </section>
 
     <!-- moved: cases-remaining -->
+
+
+
+    <div id="toast" class="toast" aria-live="polite" hidden></div>
+  </main>
 
     <aside id="menu-panel" class="menu-panel" aria-hidden="true" role="dialog" aria-label="Controles">
       <div class="settings-head">
@@ -279,18 +284,15 @@
       </div>
     </aside>
 
-    <div id="toast" class="toast" aria-live="polite" hidden></div>
-  </main>
-
   <script src="assets/js/utils.js?v=20260303o" defer></script>
   <script src="assets/js/main.js?v=20260311a" defer></script>
   <script src="assets/js/trainer-coach.js?v=20261031-46" defer></script>
-  <script src="assets/js/secao.js?v=20261210-sound-v510" defer></script>
+  <script src="assets/js/secao.js?v=5.12" defer></script>
   <script type="module" src="assets/js/library-trainer.js?v=20261103-originaledit-1"></script>
 <script type="module" src="assets/js/trainer-quick-editor.js?v=5.11"></script>
 <script src="v2/cursor-glow.js?v=5.10" defer></script>
 <script type="module" src="assets/js/notice-banner.js?v=20261031-admin-notify-1"></script>
-  <script defer src="assets/js/version-badge.js?v=5.11"></script>
+  <script defer src="assets/js/version-badge.js?v=5.12"></script>
 </body>
 </html>
 
