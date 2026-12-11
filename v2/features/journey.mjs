@@ -100,15 +100,15 @@ export function journeyPanel(xp,records=[]){
   const options=kind==='title'?availableTitlesList:items.filter(r=>r.kind===kind);
   return '<label>'+esc(kind==='title'?'Título exibido':rewardKinds[kind]||kind)+'<select class="field" data-journey-equip="'+kind+'">'+
    '<option value="">'+(kind==='title'?'Título da patente atual':'Visual clássico')+'</option>'+
-   options.map(r=>'<option value="'+esc(r.id)+'" '+(current[kind]===r.id?'selected':'')+' '+(!p.creator&&r.min_level>p.level?'disabled':'')+'>'+esc(r.title)+' · Nv. '+r.min_level+(!p.creator&&r.min_level>p.level?' 🔒':'')+'</option>').join('')+'</select></label>';
+   options.map(r=>'<option value="'+esc(r.id)+'" '+(current[kind]===r.id?'selected':'')+' '+(!p.creator&&r.min_level>p.level?'disabled':'')+'>'+esc(r.title)+' · Nv. '+r.min_level+(!p.creator&&r.min_level>p.level?' · Bloqueado':'')+'</option>').join('')+'</select></label>';
  };
- return '<section class="card journey-profile"><div class="journey-identity journey-bg-'+esc(p.background)+' journey-aura-'+esc(p.aura)+'"><span class="journey-eyebrow">JORNADA NA ACADEMIA CFOP</span><div class="journey-title-row"><strong>'+esc(p.title)+'</strong>'+(p.creator?'<span class="journey-creator-mark">✦ CRIADOR</span>':'')+'</div>'+
+ return '<section class="card journey-profile"><div class="journey-identity journey-bg-'+esc(p.background)+' journey-aura-'+esc(p.aura)+'"><div class="journey-title-row"><strong>'+esc(p.title)+'</strong>'+(p.creator?'<span class="journey-creator-mark">✦ CRIADOR</span>':'')+'</div>'+
  '<p>'+(p.creator?'Patente Divina · ':('Nível '+p.level+' · '))+p.xp.toLocaleString('pt-BR')+' XP</p><div class="journey-meter"><span style="width:'+p.percent+'%"></span></div><small>'+(p.needed?p.earned+' / '+p.needed+' XP para o próximo nível':'Nível máximo')+'</small></div>'+
  '<details class="profile-fold"><summary><strong>Minha coleção e aparência</strong><span aria-hidden="true">⌄</span></summary><div class="profile-fold-content">'+
- '<p class="muted">Desbloqueie molduras, cores, auras, brasões, cartões e títulos. Você escolhe o que equipar.</p>'+
+ ''+
  '<div class="journey-cosmetics">'+['title',...kinds].map(group).join('')+'</div><p id="journey-status" class="muted">'+esc(message)+'</p></div></details>'+
- '<details class="profile-fold"><summary><strong>Meu aprendizado e objetivos</strong><span aria-hidden="true">⌄</span></summary><div class="profile-fold-content">'+
- '<p class="muted">Tudo aqui é opcional. O aplicativo acompanha seus treinos normalmente, mesmo que você não responda nada.</p>'+
+ '<details class="profile-fold"><summary><strong>Meu aprendizado e objetivos (opcional)</strong><span aria-hidden="true">⌄</span></summary><div class="profile-fold-content">'+
+ ''+
  '<form id="journey-answers-form" class="studio-form">'+
  '<label>Meu foco atual<select name="focus" class="field">'+
  [['free','Treino livre'],['cross','Cross'],['f2l','F2L'],['oll','OLL'],['pll','PLL'],['all','Todas as etapas']].map(([v,t])=>'<option value="'+v+'" '+(journey.focus===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+

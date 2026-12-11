@@ -38,6 +38,6 @@ test('Studio integrates optional learning, creator identity and admin reward pan
  assert.match(profile,/journeyPanel/);assert.match(profile,/levelFromXp/);
  assert.match(admin,/adminRewardsPanel/);
  assert.match(user,/Deus Criador dos Cubos/);
- assert.match(user,/Tudo aqui é opcional/);
+ assert.match(user,/Meu aprendizado e objetivos \(opcional\)/);
  assert.doesNotMatch(shared,/nível técnico|nivel tecnico|avaliação técnica|diagnóstico técnico/i);
 });

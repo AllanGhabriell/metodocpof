@@ -14,9 +14,10 @@ test('módulo de embaralhamento carrega arquivos existentes do motor e do cubo 3
 });
 test('opções de embaralhamento estão de fato na interface, inclusive no celular',()=>{
  const html=read('scramble.html'),css=read('assets/css/scramble.css');
- for(const id of ['scramble-length','cube-view','inspection-toggle','scramble-cube','cube-size-toggle','show-cube-preview'])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const id of ['scramble-length','cube-view','inspection-toggle','scramble-cube','show-cube-preview'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.ok(css.includes('.scramble-option-fields'));
  assert.ok(css.includes('.scramble-cube-net'));
+ assert.doesNotMatch(html,/id="cube-size-toggle"/);
 });
 test('ferramentas compartilham estilo, dados reais e identidade visual',()=>{
  const html=read('studio.html'),app=read('v2/app.js'),progress=read('v2/features/progress.mjs');

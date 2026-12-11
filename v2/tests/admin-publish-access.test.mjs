@@ -6,11 +6,10 @@ const app=read('../app.js'),importer=read('../../assets/js/importer.js');
 const html=read('../../importer.html'),trainer=read('../../assets/js/library-trainer.js');
 const library=read('../cloud/libraries.mjs');
 
-test('the administrator can start publication from header and profile without extra menus',()=>{
- assert.match(app,/studio-admin-publish/);
- assert.match(app,/admin-publish-home/);
- assert.match(app,/class="card profile-admin-hub"><details open>/);
- assert.match(app,/href="importer.html"/);
+test('publication is available through the authorized profile, without duplicated header controls',()=>{
+ const profile=app.slice(app.indexOf("if(page==='profile')return"),app.indexOf(";if(page==='more')"));
+ assert.match(profile,/isAdmin\(\)/);assert.match(profile,/Minhas bibliotecas/);assert.match(profile,/href="importer.html"/);
+ assert.doesNotMatch(app.slice(app.indexOf('function render(){'),app.indexOf('function tick()')),/studio-admin-publish/);
 });
 test('training page shows quick publish only after checking founder permissions',()=>{
  assert.match(trainer,/checkAdmin\(\)\.then\(async\(\)=>/);

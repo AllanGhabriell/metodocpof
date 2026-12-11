@@ -20,21 +20,17 @@ test('every timer PNG is personalized with the verified nickname, avatar frame, 
   assert.ok(profile.includes(field),field);
  assert.match(share,/await addShareProfile\(canvas,\{top:1530,height:240\}\)/);
 });
-test('mouse and finger rotate 3D without arrow controls; a tap triggers the timer',()=>{
- assert.match(timer,/addEventListener\('pointerdown'/);
- assert.match(timer,/addEventListener\('pointermove'/);
- assert.match(timer,/addEventListener\('pointerup'/);
- assert.match(timer,/setPointerCapture/);
- assert.match(timer,/rotateCube\(\)/);
- assert.match(timer,/if\(!p\.moved\)/);
- assert.match(timer,/else if\(view==='timer'/);
+test('mouse and finger rotate the 3D cube; a tap toggles size, not the timer',()=>{
+ for(const event of ['pointerdown','pointermove','pointerup','pointercancel'])assert.ok(timer.includes("addEventListener('"+event+"'"));
+ assert.match(timer,/setPointerCapture/);assert.match(timer,/rotateCube\(\)/);assert.match(timer,/Math\.hypot\(e.clientX-p.startX,e.clientY-p.startY\)>8/);
+ assert.match(timer,/if\(!p\.moved&&view==='timer'[^\n]*toggleCubeSize\(\)/);
  assert.match(style,/touch-action:none/);
- assert.doesNotMatch(html,/id="cube-left"|id="cube-right"|id="cube-up"|id="cube-down"/);
- assert.match(html,/id="cube-size-toggle"/);
+ assert.doesNotMatch(html,/id="cube-left"|id="cube-right"|id="cube-up"|id="cube-down"|id="cube-size-toggle"/);
+ assert.match(timer,/\$\('timer-display'\)\.addEventListener\('click',action\)/);
 });
 test('mini cube expands on touch, regular cube remains below timer without scroll',()=>{
  assert.match(timer,/cubeMiniKey='academy-scramble-cube-mini-v1'/);
- assert.match(timer,/if\(cubeMini\)toggleCubeSize\(\)/);
+ assert.match(timer,/cubeMini=!cubeMini;localStorage\.setItem\(cubeMiniKey,String\(cubeMini\)\);updateCubeSize\(\)/);
  assert.match(style,/\.scramble-cube-section\.cube-mini/);
  assert.match(style,/height:82px!important/);
  assert.match(style,/html\.scramble-scroll-locked\{height:100%;overflow:hidden!important/);
