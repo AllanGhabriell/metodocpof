@@ -438,7 +438,7 @@ async function handleCloudForm(form,submitter){
  try{
   if(id==='cloud-auth'){
    const email=String(fields.get('email')||''),password=String(fields.get('password')||'');
-   if(mode==='login'){await signIn(email,password);await Promise.all([loadIdentity(),loadJourney()]);cloudMessage='Conta conectada com sucesso.';const invite=new URLSearchParams(location.search).get('challenge');await onlineLoad(invite?{id:invite}:{}).catch(()=>{})}
+   if(mode==='login'){await signIn(email,password);await Promise.all([loadIdentity(),loadJourney()]);cloudMessage='Conta conectada com sucesso.';const invite=new URLSearchParams(location.search).get('challenge');onlineLoad(invite?{id:invite}:{}).catch(()=>{})}
    else if(mode==='signup')cloudMessage=await signUp(email,password);
    else if(mode==='recover')cloudMessage=await recoverPassword(email);
   }
@@ -446,22 +446,27 @@ async function handleCloudForm(form,submitter){
  }catch(err){cloudMessage=err.message}
  render();
 }
-document.addEventListener('cfop:identity-changed',()=>{if(page==='profile')render()});
- document.addEventListener('cfop:journey-changed',()=>{if(['profile','dashboard'].includes(page))render()});
+document.addEventListener('cpof:identity-changed',()=>{if(page==='profile')scheduleAccountRender()});
+let accountRenderPending=false;
+function scheduleAccountRender(){if(accountRenderPending)return;accountRenderPending=true;requestAnimationFrame(()=>{accountRenderPending=false;render()})}
+document.addEventListener('cfop:account-display-changed',()=>{if(['profile','dashboard'].includes(page))scheduleAccountRender()});
+ document.addEventListener('cfop:journey-changed',()=>{if(['profile','dashboard'].includes(page))scheduleAccountRender()});
  document.addEventListener('cpof:notices-changed',()=>render());
  document.addEventListener('cfop:local-change',markLocalChange);
 scramble=makeScramble();render();startActivityTracking();document.addEventListener('cpof:libraries-changed',()=>{if(['library','train','profile','admin-base','admin-defaults'].includes(page))render()});loadLibraries().catch(()=>{});
 onlineInit({updated:()=>{if(page==='challenges')render()}});
-let cloudUIKey='';
+let cloudUIKey='',lastAccountId=null;
+function startAccountReads(){const id=cloudUser()?.id||null;if(id===lastAccountId)return;lastAccountId=id;loadIdentity().catch(()=>{});loadJourney().catch(()=>{})}
+startAccountReads();
 initializeCloud({
- changed:state=>{const key=[state.configured,state.authenticated,state.admin].join('|');if(key!==cloudUIKey){cloudUIKey=key;render();loadLibraries().catch(()=>{})}},
- hydrated:()=>{if(isAuthenticated())loadAccountExtras().then(()=>{if(page==='profile')render()});reloadProgress();try{times=JSON.parse(localStorage.getItem('cfop-v2-times')||'[]')}catch{times=[]}
+ changed:state=>{const key=[state.configured,state.authenticated,state.admin,cloudUser()?.id].join('|');startAccountReads();if(key!==cloudUIKey){cloudUIKey=key;scheduleAccountRender();loadLibraries().catch(()=>{})}},
+ hydrated:()=>{reloadProgress();try{times=JSON.parse(localStorage.getItem('cfop-v2-times')||'[]')}catch{times=[]}
   try{caseDrafts=JSON.parse(localStorage.getItem('cfop-case-drafts')||'[]')}catch{caseDrafts=[]}
   render()}
 }).then(async()=>{await acceptAuthRedirect().catch(()=>{});await Promise.all([loadIdentity().catch(()=>{}),loadJourney().catch(()=>{})])});
 setInterval(checkReminder,60000);
 // Ações administrativas ficam pendentes no banco até leitura; buscar ao voltar à aba.
-setInterval(()=>{if(document.visibilityState==='visible'&&isAuthenticated())loadAccountExtras().catch(()=>{})},20000);
+// Polling is already managed by initializeCloud.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&isAuthenticated())loadAccountExtras().catch(()=>{})});
 if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 // O material original é carregado exclusivamente pelo fundador via Supabase.

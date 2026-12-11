@@ -1,6 +1,6 @@
 /* GitHub Pages app shell — network-first, version-aware resource fallback.
    Never reuse an old JS module under a different ?v= version. */
-const CACHE='cfop-studio-offline-20261109-v62';
+const CACHE='cfop-studio-offline-20261210-v506';
 const CORE=[
  './index.html','./studio.html','./f2l.html','./oll.html','./pll.html','./importer.html',
  './cross.html','./scramble.html',
@@ -12,7 +12,7 @@ const CORE=[
  './v2/features/cross-timer.mjs?v=20261031-4',
  './v2/features/cross-ideas.mjs?v=20261031-1',
  './v2/features/cross.mjs?v=20261031-guided-2',
- './v2/app.js?v=20261106-delete-fix-3',
+ './v2/app.js?v=20261210-sync-v506',
  './assets/css/journey.css?v=20261031-1',
  './v2/features/progression.mjs?v=20261031-rpg-2',
  './v2/features/journey.mjs?v=20261031-rpg-3',
@@ -84,6 +84,14 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET'||url.origin!==self.location.origin)return;
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE);
+  // Only public same-origin static images use stale-while-revalidate.
+  if(req.destination==='image'&&/\.(png|webp|jpe?g|gif|svg|ico)$/i.test(url.pathname)){
+   const cached=await cache.match(req);
+   if(cached){
+    event.waitUntil(fetch(req).then(response=>{if(response.ok&&response.type==='basic')return cache.put(req,response)}).catch(()=>{}));
+    return cached;
+   }
+  }
   try{
    const response=await fetch(req);
    if(response.ok&&response.type==='basic')cache.put(req,response.clone()).catch(()=>{});

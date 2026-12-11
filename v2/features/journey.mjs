@@ -4,7 +4,9 @@ import {academyActivityData} from './academy-insights.mjs';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','"':'&#39;'}[c]));
 const allowedFocus=['free','cross','f2l','oll','pll','all'];
 const kinds=Object.keys(rewardKinds);
-let catalog=[],creator=false,loadedFor=null,message='';
+let catalog=[],creator=false,cachedCreator=false,loadedFor=null,message='';
+let journeyFlight=null;
+const displayKey=uid=>'cfop-journey-display-v1-'+uid;
 const defaults=()=>({answers:{},focus:'free',equipped:{},updated_at:''});
 function key(){return 'cfop-journey-v1-'+(isAuthenticated()?(cloudUser()?.id||'unknown'):'guest')}
 function clean(raw){
@@ -15,13 +17,13 @@ function clean(raw){
 }
 function local(){try{return clean(JSON.parse(localStorage.getItem(key())||'null'))}catch{return defaults()}}
 let journey=defaults(),lastKey='';
-function ensure(){const k=key();if(k!==lastKey){lastKey=k;journey=local();loadedFor=null;creator=false;catalog=[]}return journey}
+function ensure(){const k=key();if(k!==lastKey){lastKey=k;journey=local();loadedFor=null;creator=false;cachedCreator=false;catalog=[];if(isAuthenticated()){try{const snap=JSON.parse(localStorage.getItem(displayKey(cloudUser()?.id))||'null');cachedCreator=snap?.creator===true;catalog=Array.isArray(snap?.catalog)?snap.catalog:[]}catch{}}}return journey}
 function store(){try{localStorage.setItem(key(),JSON.stringify(journey))}catch{}}
 export function isCreator(){ensure();return isAuthenticated()&&creator}
 export function journeyState(){return {...ensure(),creator}}
 export function journeyCatalog(){ensure();return normalizedRewards(catalog)}
 export function journeyIdentity(xp){
- ensure();const p=levelFromXp(xp),special=isCreator(),items=journeyCatalog();
+ ensure();const p=levelFromXp(xp),special=isCreator()||(!loadedFor&&isAuthenticated()&&cachedCreator),items=journeyCatalog();
  const choice=kind=>{
   const q=kind==='title'?availableTitles(p.level,items):items.filter(r=>r.kind===kind);
   const selected=q.find(x=>x.id===journey.equipped[kind]&&(special||x.min_level<=p.level));
@@ -38,15 +40,21 @@ export function journeyIdentity(xp){
 }
 export async function loadJourney(){
  ensure();const uid=cloudUser()?.id;if(!isAuthenticated()||!uid)return;
- if(loadedFor===uid)return;loadedFor=uid;
+ if(loadedFor===uid)return;
+ if(journeyFlight?.uid===uid)return journeyFlight.promise;
+ const promise=fetchJourney(uid);journeyFlight={uid,promise};
+ try{return await promise}finally{if(journeyFlight?.promise===promise)journeyFlight=null}
+}
+async function fetchJourney(uid){
  try{
   const [list,rows,isFounder]=await Promise.all([
-   cloudTable('cfop_reward_catalog',{query:'select=id,kind,title,style_key,min_level,active&active=eq.true&limit=150'}).catch(()=>[]),
-   cloudTable('cfop_user_journey',{query:'select=answers,focus,equipped,updated_at&user_id=eq.'+encodeURIComponent(uid)+'&limit=1'}).catch(()=>[]),
-   cloudTable('rpc/cfop_my_creator_status',{method:'POST',body:{}}).catch(()=>false)
+   cloudTable('cfop_reward_catalog',{query:'select=id,kind,title,style_key,min_level,active&active=eq.true&limit=150'}),
+   cloudTable('cfop_user_journey',{query:'select=answers,focus,equipped,updated_at&user_id=eq.'+encodeURIComponent(uid)+'&limit=1'}),
+   cloudTable('rpc/cfop_my_creator_status',{method:'POST',body:{}})
   ]);
   if(key()!=='cfop-journey-v1-'+uid)return;
-  catalog=Array.isArray(list)?list:[];creator=isFounder===true;
+  catalog=Array.isArray(list)?list:[];creator=isFounder===true;cachedCreator=creator;loadedFor=uid;
+  try{localStorage.setItem(displayKey(uid),JSON.stringify({creator,catalog}))}catch{}
   const remote=rows?.[0];if(remote){
    const cached=local();
    journey=clean(Date.parse(remote.updated_at||0)>=Date.parse(cached.updated_at||0)?remote:cached);store();
