@@ -69,8 +69,9 @@ export async function persistJourney(){
  try{
   await cloudTable('cfop_user_journey',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',
    body:{user_id:uid,answers:journey.answers,focus:journey.focus,equipped:journey.equipped,updated_at:journey.updated_at}});
-  message='Preferências salvas na sua conta.';
- }catch(e){message='Salvo neste aparelho. Sincronização disponível após a migração 000013.'}
+  if(cloudUser()?.id===uid)message='Preferências salvas na sua conta.';
+ }catch(e){if(cloudUser()?.id===uid)message='Salvo neste aparelho. Não foi possível sincronizar agora.'}
+ if(cloudUser()?.id===uid&&typeof document!=='undefined')document.dispatchEvent(new Event('cfop:journey-save-status'));
 }
 function select(name,options,value){
  return '<label>'+name+'<select class="field" name="'+esc(value)+'"><option value="">Prefiro não responder</option>'+
@@ -97,44 +98,50 @@ export function journeyPanel(xp,records=[]){
  ensure();const p=journeyIdentity(xp),items=journeyCatalog(),current=journey.equipped;
  const availableTitlesList=availableTitles(500,items);
  const group=kind=>{
+  const label=kind==='title'?'Título':rewardKinds[kind]||kind;
   const options=kind==='title'?availableTitlesList:items.filter(r=>r.kind===kind);
-  return '<label>'+esc(kind==='title'?'Título exibido':rewardKinds[kind]||kind)+'<select class="field" data-journey-equip="'+kind+'">'+
-   '<option value="">'+(kind==='title'?'Título da patente atual':'Visual clássico')+'</option>'+
-   options.map(r=>'<option value="'+esc(r.id)+'" '+(current[kind]===r.id?'selected':'')+' '+(!p.creator&&r.min_level>p.level?'disabled':'')+'>'+esc(r.title)+' · Nv. '+r.min_level+(!p.creator&&r.min_level>p.level?' · Bloqueado':'')+'</option>').join('')+'</select></label>';
+  const unlocked=r=>p.creator||r.min_level<=p.level;
+  const ordered=[...options.filter(unlocked),...options.filter(r=>!unlocked(r))];
+  const selected=options.find(r=>r.id===current[kind]&&unlocked(r));
+  const fallback=kind==='title'?(p.creator?'Patente Divina':'Patente atual'):'Visual clássico';
+  const row=(id,title,meta,locked=false)=>'<label class="journey-choice'+(locked?' is-locked':'')+'"><input type="radio" name="equip-'+esc(kind)+'" data-journey-equip="'+esc(kind)+'" value="'+esc(id)+'" '+((selected?.id||'')===id?'checked':'')+' '+(locked?'disabled':'')+'><span class="journey-choice-name">'+esc(title)+'</span>'+(meta?'<small>'+esc(meta)+'</small>':'')+'</label>';
+  return '<details class="profile-fold journey-category" name="journey-category" data-profile-group="equip-'+esc(kind)+'"><summary><strong>'+esc(label)+'</strong><span class="journey-current-choice">'+esc(selected?.title||fallback)+'</span><span aria-hidden="true" class="journey-chevron"></span></summary><div class="journey-choice-list" data-profile-scroll="'+esc(kind)+'" tabindex="0" role="group" aria-label="'+esc(label)+'">'+row('',fallback,'')+ordered.map(r=>row(r.id,r.title,'Nv. '+r.min_level+(unlocked(r)?'':' · Bloqueado'),!unlocked(r))).join('')+'</div></details>';
  };
  return '<section class="card journey-profile"><div class="journey-identity journey-bg-'+esc(p.background)+' journey-aura-'+esc(p.aura)+'"><div class="journey-title-row"><strong>'+esc(p.title)+'</strong>'+(p.creator?'<span class="journey-creator-mark">✦ CRIADOR</span>':'')+'</div>'+
- '<p>'+(p.creator?'Patente Divina · ':('Nível '+p.level+' · '))+p.xp.toLocaleString('pt-BR')+' XP</p><div class="journey-meter"><span style="width:'+p.percent+'%"></span></div><small>'+(p.needed?p.earned+' / '+p.needed+' XP para o próximo nível':'Nível máximo')+'</small></div>'+
- '<details class="profile-fold"><summary><strong>Minha coleção e aparência</strong><span aria-hidden="true">⌄</span></summary><div class="profile-fold-content">'+
+ '<p>'+(p.creator?'Patente Divina · Nível '+p.level+' · ':('Nível '+p.level+' · '))+p.xp.toLocaleString('pt-BR')+' XP</p><div class="journey-meter"><span style="width:'+p.percent+'%"></span></div><small>'+(p.needed?p.earned+' / '+p.needed+' XP para o próximo nível':'Nível máximo')+'</small></div>'+
+ '<details class="profile-fold journey-collection" data-profile-group="collection"><summary><strong>Minha coleção e aparência</strong><span aria-hidden="true" class="journey-chevron"></span></summary><div class="profile-fold-content">'+
  ''+
  '<div class="journey-cosmetics">'+['title',...kinds].map(group).join('')+'</div><p id="journey-status" class="muted">'+esc(message)+'</p></div></details>'+
- '<details class="profile-fold"><summary><strong>Meu aprendizado e objetivos (opcional)</strong><span aria-hidden="true">⌄</span></summary><div class="profile-fold-content">'+
+ '<details class="profile-fold journey-goals" data-profile-group="goals"><summary><strong>Meu aprendizado e objetivos (opcional)</strong><span aria-hidden="true" class="journey-chevron"></span></summary><div class="profile-fold-content">'+
  ''+
  '<form id="journey-answers-form" class="studio-form">'+
  '<label>Meu foco atual<select name="focus" class="field">'+
  [['free','Treino livre'],['cross','Cross'],['f2l','F2L'],['oll','OLL'],['pll','PLL'],['all','Todas as etapas']].map(([v,t])=>'<option value="'+v+'" '+(journey.focus===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+ '<details class="profile-fold journey-question-group" name="journey-questions" data-profile-group="experience"><summary>Experiência e objetivo<span aria-hidden="true" class="journey-chevron"></span></summary><div class="journey-question-grid">'+
  select('Há quanto tempo resolve cubo?',[['new','Começando agora'],['months','Alguns meses'],['year','1 a 2 anos'],['years','Mais de 2 anos']],'experience')+
  select('Consegue resolver sozinho?',[['learning','Ainda estou aprendendo'],['help','Com consulta'],['yes','Sim, sem ajuda']],'solves')+
  select('Qual método usa?',[['beginner','Iniciante'],['cfop','CFOP'],['other','Outro método']],'method')+
+ select('Objetivo principal',[['learn','Aprender a resolver'],['accuracy','Melhorar consistência'],['speed','Diminuir tempos'],['competition','Competir']],'goal')+
+ '</div></details><details class="profile-fold journey-question-group" name="journey-questions" data-profile-group="stages"><summary>Domínio das etapas<span aria-hidden="true" class="journey-chevron"></span></summary><div class="journey-question-grid">'+
  select('Como está seu Cross?',[['needs','Tenho dificuldade'],['learning','Estou aprendendo'],['comfortable','Consigo montar'],['advanced','Planejo toda a cruz']],'cross')+
  select('Como está seu F2L?',[['needs','Tenho dificuldade'],['learning','Estou aprendendo'],['comfortable','Já pratico bem'],['advanced','Uso técnicas avançadas']],'f2l')+
  select('Como está seu OLL?',[['needs','Tenho dificuldade'],['learning','Método iniciante / 2-Look'],['comfortable','Alguns casos avançados'],['advanced','Full OLL']],'oll')+
  select('Como está seu PLL?',[['needs','Tenho dificuldade'],['learning','2-Look PLL'],['comfortable','Alguns PLLs'],['advanced','Conheço os 21 PLLs']],'pll')+
- select('Objetivo principal',[['learn','Aprender a resolver'],['accuracy','Melhorar consistência'],['speed','Diminuir tempos'],['competition','Competir']],'goal')+
- '<button type="submit">Salvar preferências e atualizar relatório</button></form>'+
- report(records)+'</div></details></section>';
+ '</div></details><button type="submit">Salvar preferências</button></form><p id="journey-answers-status" class="muted" role="status">'+esc(message)+'</p></div></details></section>';
 }
 export function journeyEquip(kind,id,level){
  ensure();if(!['title',...kinds].includes(kind))return false;
  const p=levelFromXp(level),list=kind==='title'?availableTitles(isCreator()?500:p.level,journeyCatalog()):journeyCatalog().filter(r=>r.kind===kind);
  if(id&&!list.some(x=>x.id===id&&(isCreator()||x.min_level<=p.level)))return false;
  if(id)journey.equipped[kind]=id;else delete journey.equipped[kind];
- persistJourney();return true;
+ message='Preferência atualizada neste aparelho.';persistJourney();return true;
 }
 export function journeyAnswers(form){
  ensure();if(form.id!=='journey-answers-form')return false;
  const f=new FormData(form),values={};
  for(const k of ['experience','solves','method','cross','f2l','oll','pll','goal'])if(f.get(k))values[k]=String(f.get(k)).slice(0,70);
  journey.answers=values;journey.focus=allowedFocus.includes(String(f.get('focus')))?String(f.get('focus')):'free';
- persistJourney();message='Relatório atualizado.';return true;
+ message='Preferências atualizadas neste aparelho.';persistJourney();return true;
 }
+export function journeySaveStatus(){return message}
 export function creatorForAdmin(){return isCreator()}

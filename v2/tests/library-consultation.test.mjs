@@ -39,6 +39,6 @@ test('home has only the three requested menu links; profile has no redundant sho
 });
 test('homepage and Studio use same backdrop and release URLs; user storage not cleared',()=>{
  const home=read('../../index.html'),studio=read('../../studio.html'),sw=read('../../sw.js'),refresh=read('../../assets/js/release-refresh.js');
- for(const html of [home,studio])assert.match(html,/home-backdrop\.css\?v=5\.08/);
- assert.match(home,/page=profile&amp;v=5\.08/);assert.match(sw,/v508/);assert.match(sw,/cache:'no-cache'/);assert.match(refresh,/updateViaCache:'none'/);assert.doesNotMatch(refresh,/localStorage\.clear|sessionStorage\.clear|location\.reload/);
+ for(const html of [home,studio])assert.match(html,/home-backdrop\.css\?v=5\.09/);
+ assert.match(home,/page=profile&amp;v=5\.09/);assert.match(sw,/v509/);assert.match(sw,/cache:'no-cache'/);assert.match(refresh,/updateViaCache:'none'/);assert.doesNotMatch(refresh,/localStorage\.clear|sessionStorage\.clear|location\.reload/);
 });

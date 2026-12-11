@@ -1,0 +1,5 @@
+# Academia CFOP 5.09 — perfil compacto
+
+Escopo: somente Meu perfil. Patente e XP em um único bloco de destaque; identidade e conta mantidas. Coleção em categorias com uma aberta por vez (details name), seleção explícita e listas de altura limitada com rolagem própria. Opções disponíveis precedem bloqueadas; níveis e permissões continuam regidos pelo código existente. Textos quebram dentro de seus contêineres. Foco em controle direto; oito perguntas em dois grupos, sem duplicar o relatório de desempenho na conta. Formulário mantém respostas não salvas durante renderizações da mesma conta; grupos e rolagem preservados. Confirmação de preferência local e remota diferenciada.
+
+Removida a seção técnica Configurações avançadas de todos os perfis; mantida a administração autenticada, sincronização, segurança, backup e mensagens. Não houve mudança de banco, permissões, bibliotecas, XP, modos de treino ou Timer. O carregamento do painel administrativo de bibliotecas fica para uma atualização específica. Testes da versão atual e validação visual autenticada são etapas distintas.

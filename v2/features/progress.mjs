@@ -49,12 +49,12 @@ export function planPage(){
  '<p class="muted">Sem push em segundo plano: as notificações só são verificadas enquanto o site estiver aberto e autorizado.</p></section></div>';
 }
 export function profilePage(){
- const activity=academyActivityData(data.records),id=identityState(),rank=journeyIdentity(progressSummary().xp);
+ const id=identityState(),rank=journeyIdentity(progressSummary().xp);
  const n=id.nickname||'Cubista',initial=(n[0]||'C').toUpperCase();
  const photo=id.avatar?'<img src="'+id.avatar+'" alt="Foto de perfil" class="academy-profile-photo">':esc(initial);
  return '<section class="academy-profile-hero">'+
  '<div class="academy-profile-main"><div class="academy-profile-big-avatar journey-frame-'+esc(rank.frame)+'" aria-hidden="true">'+photo+'</div>'+
- '<div class="academy-profile-person"><h1 class="journey-name-'+esc(rank.name)+'">'+esc(n)+'</h1><div class="journey-profile-title">'+esc(rank.title)+' · Nível '+rank.level+'</div><p>'+
+ '<div class="academy-profile-person"><h1 class="journey-name-'+esc(rank.name)+'">'+esc(n)+'</h1> <p>'+
  (id.userId?'':'Visitante · dados neste aparelho')+
  '</p></div></div>'+
  '</section>'+ 
