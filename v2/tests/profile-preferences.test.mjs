@@ -23,3 +23,14 @@ test('startup slow status differs from failure, lazy admin and review, release c
  for(const path of paths)assert.ok(existsSync(new URL('../../'+path.split('?')[0],import.meta.url)),path);
  assert.match(sw,/await Promise.all\(RELEASE_CORE.map/);
 });
+
+test('actual guest profile module renders a single identity and keeps configuration separate',async()=>{
+ const values=new Map();globalThis.localStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ try{const {profilePage}=await import('../features/progress.mjs');
+ const identity=profilePage('identity'),appearance=profilePage('appearance'),goals=profilePage('goals'),data=profilePage('data');
+ assert.match(identity,/profile-unified/);assert.match(identity,/data-profile-tab="appearance"/);
+ assert.doesNotMatch(identity,/journey-cosmetics|journey-answers-form/);
+ assert.match(appearance,/journey-radio-mark/);assert.match(appearance,/disabled/);
+ assert.match(goals,/journey-answers-form/);assert.match(data,/data-progress="backup"/);
+ }finally{delete globalThis.localStorage}
+});

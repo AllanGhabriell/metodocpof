@@ -10,7 +10,7 @@ const style=read('assets/css/studio-admin-mobile.css');
 const html=read('studio.html');
 
 test('mobile and desktop share the authorized profile administration group',()=>{
- const profile=app.slice(app.indexOf("if(page==='profile')return"),app.indexOf(";if(page==='more')"));
+ const profile=app.slice(app.indexOf("function profileLayout()"),app.indexOf("function updateProfileTab"));
  assert.match(profile,/isAdmin\(\)/);assert.match(profile,/class="card cfop-group profile-admin-hub"/);
  assert.match(profile,/href="importer.html"/);assert.match(profile,/data-page="admin-users"/);
  assert.doesNotMatch(app.slice(app.indexOf('function render(){'),app.indexOf('function tick()')),/studio-mobile-admin-menu/);
