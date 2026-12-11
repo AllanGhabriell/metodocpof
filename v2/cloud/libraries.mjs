@@ -212,13 +212,11 @@ async function refreshPublicDirectory(){
  // A mesma requisição ANON usada por visitantes verifica a publicação real;
  // administrar ou selecionar não equivale a disponibilizar os casos publicamente.
  try{
-  const publicLibraries=await cloudTable('cfop_libraries',{
-   query:'select=id,title,description,is_public,created_at,updated_at&is_public=eq.true&order=updated_at.desc&limit=100',anon:true
-  });
+  const [publicLibraries,publishedRows]=await Promise.all([
+   cloudTable('cfop_libraries',{query:'select=id,title,description,is_public,created_at,updated_at&is_public=eq.true&order=updated_at.desc&limit=100',anon:true}),
+   cloudTable('cfop_library_cases',{query:'select=library_id,case_id,status&status=eq.approved&limit=5000',anon:true})
+  ]);
   if(!Array.isArray(publicLibraries))throw Error('Resposta inválida do catálogo público');
-  const publishedRows=await cloudTable('cfop_library_cases',{
-   query:'select=library_id,case_id,status&status=eq.approved&limit=5000',anon:true
-  });
   if(!Array.isArray(publishedRows))throw Error('Não foi possível consultar os casos públicos');
   const publishedIds=new Set(publicLibraries.map(l=>l.id));
   const counts={};
@@ -242,10 +240,12 @@ export async function loadLibraries(){
  // A escolha do fundador é independente da consulta às bibliotecas públicas.
  // Mesmo se a lista pública falhar, a base original de F2L/PLL ainda poderá
  // carregar caso tenha sido autorizada como padrão na própria RLS.
- await loadStageDefaults();
+ const defaultsReady=loadStageDefaults();
+ const publicReady=refreshPublicDirectory().then(value=>({value}),error=>({error}));
+ await defaultsReady;
  let publicList=null;
  try{
-  publicList=await refreshPublicDirectory();
+  const result=await publicReady;if(result.error)throw result.error;publicList=result.value;
  }catch(e){
   lastError='Bibliotecas públicas indisponíveis: '+e.message;
  }

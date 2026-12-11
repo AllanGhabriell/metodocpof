@@ -28,22 +28,49 @@ export const isAuthenticated=()=>Boolean(session?.access_token&&session?.user?.i
 export const isAdmin=()=>isAuthenticated()&&admin;
 export const cloudUser=()=>session?.user||null;
 // Ajuste autorizado no servidor; não é parte dos dados locais editáveis.
-export const adminXpAdjustment=()=>isAuthenticated()?accountXp:0;
-export const serverXpBalance=()=>isAuthenticated()?serverXp:0;
+// Read-only display snapshot; never grants administrative permissions.
+const accountCacheKey=id=>'cfop-account-display-v1:'+publicConfig.url+':'+id;
+let displayUser=null,xpReadGeneration=0,accountExtrasFlight=null;
+function restoreAccountDisplay(){
+ const id=cloudUser()?.id||null;
+ if(id===displayUser)return;
+ displayUser=id;xpReadGeneration++;
+ serverXp=0;accountXp=0;accountMessages=[];
+ accountRestriction={bannedAt:null,bannedReason:'',suspendedUntil:null,suspensionReason:''};
+ if(id){const cached=read(accountCacheKey(id),{});serverXp=Math.max(0,Number(cached.serverXp)||0);accountXp=Number(cached.accountXp)||0}
+}
+function saveAccountDisplay(id){
+ if(!id||cloudUser()?.id!==id)return;
+ try{save(accountCacheKey(id),{serverXp,accountXp})}catch{}
+}
+function accountDisplayChanged(){
+ if(typeof document!=='undefined')document.dispatchEvent(new Event('cfop:account-display-changed'));
+}
+restoreAccountDisplay();
+export const adminXpAdjustment=()=>{restoreAccountDisplay();return isAuthenticated()?accountXp:0};
+export const serverXpBalance=()=>{restoreAccountDisplay();return isAuthenticated()?serverXp:0};
 export async function loadXpBalance(){
  if(!isAuthenticated())return 0;
+ restoreAccountDisplay();
+ const id=cloudUser()?.id,generation=++xpReadGeneration;
  const result=await rest('rpc/cfop_xp_balance',{method:'POST',body:{}});
- serverXp=Math.max(0,Number(result)||0);
+ if(cloudUser()?.id!==id||generation!==xpReadGeneration)return serverXp;
+ const next=Math.max(0,Number(result)||0),changed=next!==serverXp;
+ serverXp=next;saveAccountDisplay(id);if(changed)accountDisplayChanged();
  return serverXp
 }
 export async function claimCaseXp(stage,caseId,mode,result){
  if(!isAuthenticated())return {xp:0,balance:0};
+ restoreAccountDisplay();const uid=cloudUser()?.id;
  const caseKey=String(caseId).toUpperCase().startsWith(String(stage).toUpperCase()+'-')
    ?String(caseId).toUpperCase():String(stage).toUpperCase()+'-'+String(caseId).padStart(2,'0');
  const value=await rest('rpc/cfop_claim_case_xp',{method:'POST',body:{
   p_stage:String(stage),p_case_id:caseKey,p_mode:String(mode),p_result:String(result)
  }});
- serverXp=Math.max(0,Number(value?.balance)||serverXp);
+ if(cloudUser()?.id!==uid)return {xp:0,balance:0};
+ xpReadGeneration++;
+ if(Number.isFinite(Number(value?.balance))&&value?.balance!=null)serverXp=Math.max(0,Number(value.balance));
+ saveAccountDisplay(uid);accountDisplayChanged();
  return {xp:Math.max(0,Number(value?.xp)||0),balance:serverXp}
 }
 export const cloudStatus=()=>({configured:isConfigured(),authenticated:isAuthenticated(),admin,user:cloudUser(),phase,error:lastError,lastSynced});
@@ -102,7 +129,7 @@ export function configureCloud(url,key){
  conf=publicConfig;save(CONF,conf);setStatus('configurado');return true;
 }
 export function disconnectCloud(){
- session=null;admin=false;published=[];
+ session=null;admin=false;restoreAccountDisplay();published=[];
  conf=publicConfig;
  save(CONF,conf);save(AUTH,null);
  setStatus('configurado');
@@ -127,15 +154,16 @@ async function authFetch(path,method='POST',payload=null,token=null){
 }
 function acceptSession(result){
  if(!result?.access_token||!result?.refresh_token||!result?.user?.id)throw Error('A sessão retornada está incompleta.');
+ if(cloudUser()?.id!==result.user.id)admin=false;
  session={access_token:result.access_token,refresh_token:result.refresh_token,expires_at:Date.now()+Math.max(60,Number(result.expires_in)||3600)*1000,user:result.user};
- save(AUTH,session);setStatus('autenticado');
+ restoreAccountDisplay();save(AUTH,session);setStatus('autenticado');
 }
 async function refreshSession(){
  if(!session?.refresh_token)throw Error('Sua sessão expirou. Entre novamente.');
  if(refreshing)return refreshing;
  refreshing=(async()=>{
   try{const fresh=await authFetch('token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token});acceptSession(fresh)}
-  catch(err){session=null;admin=false;save(AUTH,null);setStatus('sessao-expirada',String(err.message));throw err}
+  catch(err){session=null;admin=false;restoreAccountDisplay();save(AUTH,null);setStatus('sessao-expirada',String(err.message));throw err}
   finally{refreshing=null}
  })();
  return refreshing;
@@ -151,12 +179,12 @@ export function signInWithGoogle(){
 }
 export async function signIn(email,password){
  const r=await authFetch('token?grant_type=password','POST',{email:String(email).trim(),password:String(password)});
- acceptSession(r);await postLogin();return true;
+ acceptSession(r);postLogin().catch(()=>{});return true;
 }
 export async function signUp(email,password){
  const redirect_to=location.origin+location.pathname;
  const r=await authFetch('signup?redirect_to='+encodeURIComponent(redirect_to),'POST',{email:String(email).trim(),password:String(password)});
- if(r.access_token){acceptSession(r);await postLogin();return 'Conta criada e conectada.'}
+ if(r.access_token){acceptSession(r);postLogin().catch(()=>{});return 'Conta criada e conectada.'}
  setStatus('confirmar-email');return 'Cadastro solicitado. Confira seu e-mail para confirmar a conta.';
 }
 export async function recoverPassword(email){
@@ -171,8 +199,9 @@ export async function updatePassword(password){
 }
 export async function signOut(){
  const old=session?.access_token;
+ session=null;admin=false;restoreAccountDisplay();accountXp=0;serverXp=0;accountMessages=[];accountRestriction={bannedAt:null,bannedReason:'',suspendedUntil:null,suspensionReason:''};save(AUTH,null);setStatus('desconectado');
  try{if(old)await authFetch('logout','POST',{},old)}catch{}
- session=null;admin=false;accountXp=0;serverXp=0;accountMessages=[];accountRestriction={bannedAt:null,bannedReason:'',suspendedUntil:null,suspensionReason:''};save(AUTH,null);setStatus('desconectado');return true;
+ return true;
 }
 async function rest(table,{method='GET',query='',body=null,anon=false,prefer=''}={}){
  if(!anon)await token();
@@ -200,11 +229,19 @@ export function startActivityTracking(){
 }
 export async function loadAccountExtras(){
  if(!isAuthenticated())return;
+ restoreAccountDisplay();const uid=cloudUser()?.id;
+ if(accountExtrasFlight?.uid===uid)return accountExtrasFlight.promise;
+ const promise=fetchAccountExtras(uid);
+ accountExtrasFlight={uid,promise};
+ try{return await promise}finally{if(accountExtrasFlight?.promise===promise)accountExtrasFlight=null}
+}
+async function fetchAccountExtras(uid){
  try{
   const [notes,state]=await Promise.all([
    rest('cfop_user_notifications',{query:'select=id,body,created_at,read_at,priority,actor_name,actor_avatar,actor_is_creator&order=created_at.desc&limit=60'}).catch(()=>rest('cfop_user_notifications',{query:'select=id,body,created_at,read_at,priority&order=created_at.desc&limit=60'})),
    rest('cfop_user_admin_state',{query:'select=xp_adjustment,suspended_until,suspension_reason,banned_at,banned_reason&user_id=eq.'+encodeURIComponent(session.user.id)})
   ]);
+  if(cloudUser()?.id!==uid)return;
   const next=Array.isArray(notes)?notes:[];
   const oldKey=accountMessages.map(n=>n.id+':'+String(n.read_at)).join('|');
   const nextKey=next.map(n=>n.id+':'+String(n.read_at)).join('|');
@@ -212,7 +249,9 @@ export async function loadAccountExtras(){
   if(oldKey!==nextKey&&typeof document!=='undefined')
    document.dispatchEvent(new Event('cpof:notices-changed'));
   const restriction=Array.isArray(state)&&state.length?state[0]:{};
+  const previousXp=accountXp;
   accountXp=Number(restriction.xp_adjustment)||0;
+  saveAccountDisplay(uid);if(previousXp!==accountXp)accountDisplayChanged();
   accountRestriction={bannedAt:restriction.banned_at||null,bannedReason:restriction.banned_reason||'',suspendedUntil:restriction.suspended_until||null,suspensionReason:restriction.suspension_reason||''};
   emit();
  }catch{}
@@ -220,8 +259,10 @@ export async function loadAccountExtras(){
 export async function cloudProfileRefresh(){return updateProfile()}
 export async function checkAdmin(){
  if(!isAuthenticated()){admin=false;emit();return false}
- const rows=await rest('cfop_admins',{query:'select=user_id&user_id=eq.'+encodeURIComponent(session.user.id)});
- admin=Array.isArray(rows)&&rows.some(r=>r.user_id===session.user.id);emit();return admin;
+ const uid=cloudUser()?.id;
+ const rows=await rest('cfop_admins',{query:'select=user_id&user_id=eq.'+encodeURIComponent(uid)});
+ if(cloudUser()?.id!==uid)return false;
+ admin=Array.isArray(rows)&&rows.some(r=>r.user_id===uid);emit();return admin;
 }
 export async function loadPublishedCases(){
  if(!isConfigured()){published=[];emit();return []}
@@ -313,8 +354,12 @@ async function remoteState(){
  return rows?.[0]||null;
 }
 async function syncIteration(){
+ const owner=cloudUser()?.id;
  for(let tries=0;tries<4;tries++){
-  const remote=await remoteState(),local=localData(),merged=mergeData(local,remote?.payload||{});
+  if(cloudUser()?.id!==owner)return false;
+  const remote=await remoteState();
+  if(cloudUser()?.id!==owner)return false;
+  const local=localData(),merged=mergeData(local,remote?.payload||{});
   const sameLocal=JSON.stringify(local)===JSON.stringify(merged);
   if(remote&&JSON.stringify(remote.payload)===JSON.stringify(merged)){
    if(!sameLocal)hydrate(merged);
@@ -327,6 +372,7 @@ async function syncIteration(){
   }else{
    saved=await rest('cfop_user_state',{method:'POST',body,prefer:'resolution=ignore-duplicates,return=representation'});
   }
+  if(cloudUser()?.id!==owner)return false;
   if(Array.isArray(saved)&&saved.length){
    // Uma exclusão feita enquanto a rede respondia não pode ser sobrescrita por um snapshot antigo.
    if(JSON.stringify(localData())!==JSON.stringify(local)){queue=true;lastSynced=Date.now();return true}
@@ -339,14 +385,14 @@ export async function syncCloud(){
  if(!isAuthenticated()||muted){return false}
  if(busy){queue=true;return false}
  busy=true;setStatus('sincronizando');
- try{await syncIteration();return true}
+ try{return await syncIteration()}
  catch(err){setStatus('erro-sincronizacao',err.message);throw err}
  finally{busy=false;if(queue){queue=false;setTimeout(()=>syncCloud().catch(()=>{}),500)}}
 }
 let debounce=null;
 export function markLocalChange(){
  if(!isAuthenticated()||muted)return;
- clearTimeout(debounce);debounce=setTimeout(()=>syncCloud().catch(()=>{}),1200);
+ clearTimeout(debounce);debounce=setTimeout(()=>syncCloud().catch(()=>{}),300);
 }
 export function markDraftDeleted(draft){
  const key=draft.stage+':'+draft.id,existing=read(TOMBS,[]);
@@ -356,7 +402,9 @@ export function markDraftDeleted(draft){
 // Não publicar o apelido genérico local no banco ao fazer login.
 async function updateProfile(){return true}
 export async function postLogin(){
- await checkAdmin();await syncCloud();await loadPublishedCases();await loadAccountExtras();await loadXpBalance().catch(()=>{});
+ // Independent reads and reconciliation start together, not in a waterfall.
+ const results=await Promise.allSettled([checkAdmin(),syncCloud(),loadPublishedCases(),loadAccountExtras(),loadXpBalance()]);
+ const sync=results[1];if(sync.status==='rejected')throw sync.reason;
 }
 export async function initializeCloud({changed=()=>{},hydrated=()=>{}}={}){
  onUpdate=changed;onHydrate=hydrated;

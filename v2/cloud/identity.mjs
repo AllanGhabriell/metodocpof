@@ -7,19 +7,33 @@ const cachedIdentity=id=>{try{return JSON.parse(localStorage.getItem('cpof-ident
 const cacheIdentity=id=>{try{localStorage.setItem('cpof-identity-'+id,JSON.stringify({
  nickname:profile.nickname,avatar:profile.avatar,nameLocked:profile.nameLocked,avatarBlocked:profile.avatarBlocked,quota:profile.quota
 }))}catch{}};
-export const identityState=()=>isAuthenticated()?{...profile}:{userId:null,nickname:'Cubista Anônimo',avatar:null,ready:true,nameLocked:true,avatarBlocked:true,quota:null,error:''};
+export const identityState=()=>{
+ const id=isAuthenticated()?cloudUser()?.id:null;
+ if(!id)return {userId:null,nickname:'Cubista Anônimo',avatar:null,ready:true,nameLocked:true,avatarBlocked:true,quota:null,error:''};
+ if(profile.userId===id)return {...profile};
+ const old=cachedIdentity(id);
+ return {userId:id,nickname:old?.nickname||'',avatar:old?.avatar||null,ready:false,nameLocked:!!old?.nameLocked,avatarBlocked:!!old?.avatarBlocked,quota:old?.quota||null,error:''};
+};
+let identityFlight=null;
 export const identityMessage=()=>lastMessage;
 function announce(){if(typeof document!=='undefined')document.dispatchEvent(new Event('cpof:identity-changed'))}
 export async function loadIdentity(){
  if(!isAuthenticated()){profile=identityState();announce();return profile}
  const user=cloudUser();if(!user?.id)return profile;
  const id=user.id;
+ if(identityFlight?.id===id)return identityFlight.promise;
+ profile=identityState();
+ const promise=fetchIdentity(id);identityFlight={id,promise};
+ try{return await promise}finally{if(identityFlight?.promise===promise)identityFlight=null}
+}
+async function fetchIdentity(id){
  try{
   const [profiles,restrictions,limits]=await Promise.all([
    cloudTable('cfop_profiles',{query:'select=user_id,nickname,avatar_data&user_id=eq.'+encodeURIComponent(id)+'&limit=1'}),
    cloudTable('cfop_user_admin_state',{query:'select=name_locked,avatar_blocked&user_id=eq.'+encodeURIComponent(id)+'&limit=1'}).catch(()=>[]),
    cloudTable('rpc/cfop_identity_limits',{method:'POST',body:{}}).catch(()=>[])
   ]);
+  if(cloudUser()?.id!==id)return identityState();
   const item=profiles?.[0]||{},flags=restrictions?.[0]||{};
   profile={
    userId:id,
@@ -29,6 +43,7 @@ export async function loadIdentity(){
   };
   lastMessage='';cacheIdentity(id);
  }catch(e){
+  if(cloudUser()?.id!==id)return identityState();
   const old=cachedIdentity(id);
   profile={userId:id,nickname:old?.nickname||'',avatar:old?.avatar||null,ready:false,
    nameLocked:!!old?.nameLocked,avatarBlocked:!!old?.avatarBlocked,quota:old?.quota||null,
@@ -46,10 +61,14 @@ export async function saveIdentity({name=null,avatar=undefined}={}){
   throw Error('Cubista Anônimo é reservado para visitantes sem conta.');
  if(avatar!==undefined&&avatar!==null&&(!avatar.startsWith('data:image/webp;base64,')||avatar.length>80000))
   throw Error('A imagem precisa ser compactada em WebP e ter até 60 KB.');
+ const uid=cloudUser()?.id;
  const results=await cloudTable('rpc/cfop_set_identity',{method:'POST',body:{
   p_new_name:requested,p_set_avatar:avatar!==undefined,p_avatar_data:avatar??null
  }});
  if(!Array.isArray(results)||!results[0]?.nickname)throw Error('O banco não confirmou o perfil.');
+ if(cloudUser()?.id!==uid)throw Error('A conta mudou durante o salvamento.');
+ if(identityFlight?.id===uid)await identityFlight.promise;
+ if(cloudUser()?.id!==uid)throw Error('A conta mudou durante o salvamento.');
  await loadIdentity();
  lastMessage='Perfil atualizado e confirmado na sua conta.';
  announce();return profile;
