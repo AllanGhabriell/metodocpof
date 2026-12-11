@@ -44,6 +44,7 @@ test('Chromium measures control geometry and overlay stacking at desktop and mob
    });`+'</script></body>');
    writeFileSync(join(tmp,stage+'.html'),html);
   }
+  globalThis.cancelAnimationFrame=()=>{};globalThis.requestAnimationFrame=()=>0;
   const {crossTimerPage}=await import('../features/cross-timer.mjs');
   const {createTimerHistory}=await import('../../assets/js/timer-history-ui.mjs');
   const sample={innerHTML:'',addEventListener(){}};createTimerHistory({root:sample,getRecords:()=>[{id:'1',ms:12345,penalty:'OK',date:'2026-12-01',session:'Geral'}],setRecords(){}}).render();
@@ -60,5 +61,5 @@ test('Chromium measures control geometry and overlay stacking at desktop and mob
   const encoded=output.match(/data-results="([^"]*)"/)?.[1];assert.ok(encoded,'Chrome não retornou medições');
   const results=JSON.parse(encoded.replaceAll('&quot;','"').replaceAll('&amp;','&'));
   assert.equal(results.length,specs.length,JSON.stringify(results));assert.deepEqual(results.filter(result=>result.errors.length),[],JSON.stringify(results));
- }finally{delete globalThis.localStorage;rmSync(tmp,{recursive:true,force:true})}
+ }finally{delete globalThis.cancelAnimationFrame;delete globalThis.requestAnimationFrame;delete globalThis.localStorage;rmSync(tmp,{recursive:true,force:true})}
 });
