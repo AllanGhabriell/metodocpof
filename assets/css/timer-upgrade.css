@@ -383,3 +383,18 @@ body.timer-space-ready .scramble-clock #timer-display{
 .scramble-body.scramble-timer-active .scramble-cube-section #scramble-cube{display:grid;place-items:center;margin-inline:auto;cursor:zoom-out}
 .scramble-body.scramble-timer-active .scramble-cube-section.cube-mini #scramble-cube{cursor:zoom-in}
 .scramble-body.scramble-timer-active .scramble-cube-section #scramble-cube:focus-visible{outline:2px solid #8fd5f2;outline-offset:2px;border-radius:10px}
+
+/* Shared history disclosure, closed until requested. The list is the primary content. */
+.timer-history-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.timer-history-toolbar .timer-history-count{margin:0;min-width:0;overflow-wrap:anywhere}
+.timer-history-toolbar button{display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:44px;flex:none;padding:8px 12px;border:1px solid #577aab;border-radius:10px;background:#173452;color:#eaf8ff;font:600 13px system-ui}
+.timer-history-tools[hidden]{display:none!important}
+.timer-history-tools .timer-history-filters label{min-width:0}
+.timer-history-tools :is(input,select){box-sizing:border-box;min-width:0}
+.timer-selection-actions{display:flex;flex-wrap:wrap;gap:7px}
+.timer-selection-actions button{flex:1 1 115px;min-height:44px;padding:8px;border:1px solid #577aab;border-radius:9px;background:#193d68;color:#e5f7ff}
+.timer-selection-actions .timer-danger{background:#5d2636;border-color:#c66c7a}
+.scramble-body.scramble-timer-active .scramble-cube-section:not([hidden]){border:0;background:transparent;box-shadow:none;border-radius:0}
+.scramble-body.scramble-timer-active .scramble-cube-section:not([hidden]) .cube3d-stage{overflow:visible}
+.scramble-body.scramble-timer-active .scramble-cube-section:not([hidden]):not(.cube-mini) #scramble-cube,.scramble-body.scramble-timer-active .scramble-cube-section:not([hidden]):not(.cube-mini) .cube3d-stage{height:100%;max-height:100%}
+@media(max-width:600px){.timer-history-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.timer-history-toolbar button{font-size:12px;padding:7px 9px}}

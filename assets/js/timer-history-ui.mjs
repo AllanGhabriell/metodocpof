@@ -1,7 +1,7 @@
 import {normalizeAll,effective,solveLabel,format,statistics,csv,shareImage,downloadOrShare} from '../../v2/timer/records.mjs?v=20261031-profile-1';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function createTimerHistory({root,getRecords,setRecords,kind='3x3',onUpdate=()=>{}}){
- let search='',selection=false,selected=new Set(),filter='active',session='all',sort='new',detail=null,deleted=null,deleteTimer=0;
+ let toolsOpen=false,search='',selection=false,selected=new Set(),filter='active',session='all',sort='new',detail=null,deleted=null,deleteTimer=0;
  const redraw=()=>{
   const rows=getRecords();
   const sessions=[...new Set(rows.map(r=>r.session||'Geral'))].sort();
@@ -9,14 +9,13 @@ export function createTimerHistory({root,getRecords,setRecords,kind='3x3',onUpda
   if(search.trim())subset=subset.filter(r=>[r.scramble,r.comment,r.session,solveLabel(r),new Date(r.date).toLocaleDateString('pt-BR')].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
   if(sort==='best')subset.sort((a,b)=>effective(a)-effective(b));else if(sort==='worst')subset.sort((a,b)=>effective(b)-effective(a));
   else subset.sort((a,b)=>new Date(b.date)-new Date(a.date));
-  root.innerHTML='<div class="timer-history-tools"><label class="timer-search">Pesquisar tempos, comentários ou embaralhamento<input type="search" id="timer-search" value="'+esc(search)+'" placeholder="Buscar…" autocomplete="off"></label>'+
+  root.innerHTML='<div class="timer-history-toolbar"><p class="timer-history-count">'+subset.length+ (subset.length===1?' resultado':' resultados')+((filter!=='active'||session!=='all'||search.trim()||sort!=='new')?' · Filtros ativos':'')+'</p><button type="button" data-timer-history="tools" aria-expanded="'+toolsOpen+'" aria-controls="timer-history-options"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg> Filtros e ações</button></div><div class="timer-history-tools" id="timer-history-options" '+(toolsOpen?'':'hidden')+'><label class="timer-search">Pesquisar tempos, comentários ou embaralhamento<input type="search" id="timer-search" value="'+esc(search)+'" placeholder="Buscar…" autocomplete="off"></label>'+
    '<div class="timer-history-filters"><label>Visualizar<select id="timer-filter"><option value="active" '+(filter==='active'?'selected':'')+'>Ativos</option><option value="archive" '+(filter==='archive'?'selected':'')+'>Arquivados</option><option value="all" '+(filter==='all'?'selected':'')+'>Todos</option></select></label>'+
    '<label>Sessão<select id="timer-session-filter"><option value="all">Todas</option>'+sessions.map(s=>'<option value="'+esc(s)+'" '+(session===s?'selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label>'+
    '<label>Ordem<select id="timer-sort"><option value="new">Mais recentes</option><option value="best" '+(sort==='best'?'selected':'')+'>Melhor tempo</option><option value="worst" '+(sort==='worst'?'selected':'')+'>Pior tempo</option></select></label></div>'+
-   '<div class="timer-bulk-bar"><button data-timer-history="select">'+(selection?'Cancelar seleção':'Selecionar vários')+'</button>'+
-   (selection?'<button data-timer-history="all">Selecionar visíveis</button><button data-timer-history="archive">Arquivar '+selected.size+'</button><button class="timer-danger" data-timer-history="remove">Excluir '+selected.size+'</button>':'')+
+   '<div class="timer-bulk-bar">'+(!selection?'<button data-timer-history="select">Selecionar vários</button>':'')+
    '<button data-timer-history="export">Exportar CSV</button><button data-timer-history="backup">Backup JSON</button><label class="timer-import-label">Importar JSON<input id="timer-json-import" type="file" accept="application/json,.json" hidden></label></div>'+
-   '<p class="timer-history-count">'+subset.length+' resultado(s) · '+getRecords().length+' registros locais</p></div>'+
+   '</div>'+ (selection?'<div class="timer-selection-actions"><button data-timer-history="all">Selecionar visíveis</button><button data-timer-history="archive">Arquivar '+selected.size+'</button><button class="timer-danger" data-timer-history="remove">Excluir '+selected.size+'</button><button data-timer-history="select">Cancelar seleção</button></div>':'')+
    '<div class="timer-history-grid">'+(subset.length?subset.slice(0,300).map(r=>
     '<button type="button" class="timer-history-card '+(selected.has(r.id)?'is-selected':'')+'" data-timer-record="'+esc(r.id)+'" aria-label="'+(selection?'Selecionar tempo':'Ver detalhes do tempo')+' '+esc(solveLabel(r))+'">'+
     '<small>'+esc(new Date(r.date).toLocaleDateString('pt-BR'))+'</small><strong>'+esc(solveLabel(r))+'</strong>'+
@@ -67,10 +66,11 @@ export function createTimerHistory({root,getRecords,setRecords,kind='3x3',onUpda
   if(card){const r=getRecords().find(x=>x.id===card.dataset.timerRecord);if(!r)return;
    if(selection){if(selected.has(r.id))selected.delete(r.id);else selected.add(r.id);redraw()}else modal(r);return}
   const key=e.target.closest('[data-timer-history]')?.dataset.timerHistory;if(!key)return;
-  if(key==='select'){selection=!selection;selected.clear();redraw()}
+  if(key==='tools'){toolsOpen=!toolsOpen;const toggle=root.querySelector('[data-timer-history="tools"]');toggle.setAttribute('aria-expanded',String(toolsOpen));root.querySelector('#timer-history-options').hidden=!toolsOpen;return}
+  if(key==='select'){selection=!selection;selected.clear();if(selection)toolsOpen=false;redraw();root.querySelector(selection?'[data-timer-history="all"]':'[data-timer-history="tools"]')?.focus()}
   if(key==='all'){root.querySelectorAll('[data-timer-record]').forEach(el=>selected.add(el.dataset.timerRecord));redraw()}
-  if(key==='archive'&&selected.size){persist(getRecords().map(r=>selected.has(r.id)?{...r,archived:!r.archived}:r));selected.clear()}
-  if(key==='remove'&&selected.size&&confirm('Excluir '+selected.size+' tempos?')){undoable(selected);selected.clear()}
+  if(key==='archive'&&selected.size){const next=getRecords().map(r=>selected.has(r.id)?{...r,archived:!r.archived}:r);selected.clear();persist(next)}
+  if(key==='remove'&&selected.size&&confirm('Excluir '+selected.size+' tempos?')){const ids=new Set(selected);selected.clear();undoable(ids)}
   if(key==='undo'&&deleted){const old=deleted;deleted=null;clearTimeout(deleteTimer);persist(old)}
   if(key==='export'||key==='backup'){
    const blob=key==='export'?new Blob([csv(getRecords())],{type:'text/csv;charset=utf-8'}):

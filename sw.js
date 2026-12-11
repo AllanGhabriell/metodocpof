@@ -1,6 +1,6 @@
 /* GitHub Pages app shell — network-first, version-aware resource fallback.
    Never reuse an old JS module under a different ?v= version. */
-const CACHE='cfop-studio-offline-20261210-v512';
+const CACHE='cfop-studio-offline-20261210-v513';
 const RELEASE_CORE=[
   "./index.html",
   "./studio.html",
@@ -14,7 +14,7 @@ const RELEASE_CORE=[
   "./assets/css/notice-banner.css?v=20261031-admin-2",
   "./assets/css/journey.css?v=20261031-1",
   "./assets/css/studio-admin-mobile.css?v=20261031-1",
-  "./assets/css/cfop-consistency.css?v=5.12",
+  "./assets/css/cfop-consistency.css?v=5.13",
   "./assets/css/home-backdrop.css?v=5.10",
   "./v2/app.js?v=20261210-ui-v512",
   "./v2/features/profile-preferences.mjs?v=5.10",
@@ -37,12 +37,13 @@ const RELEASE_CORE=[
   "./v2/cube/visual.mjs?v=20261030-8",
   "./v2/cube/engine.mjs",
   "./assets/js/release-refresh.js?v=5.10",
-  "./assets/js/version-badge.js?v=5.12",
+  "./assets/js/version-badge.js?v=5.13",
   "./v2/cursor-glow.js?v=5.10"
 ];
 const CORE=[
+ './assets/css/cross-standard.css?v=5.13','./assets/js/timer-history-ui.mjs?v=5.13',
  './assets/css/trainer-unified.css?v=5.12',
- './assets/js/admin-icons.js?v=5.11','./assets/js/importer-editor.js?v=5.11','./assets/js/importer.js?v=5.11','./assets/js/trainer-quick-editor.js?v=5.11','./assets/css/admin-workspace.css?v=5.11','./assets/js/version-badge.js?v=5.12',
+ './assets/js/admin-icons.js?v=5.11','./assets/js/importer-editor.js?v=5.11','./assets/js/importer.js?v=5.11','./assets/js/trainer-quick-editor.js?v=5.11','./assets/css/admin-workspace.css?v=5.11','./assets/js/version-badge.js?v=5.13',
  './index.html','./studio.html','./f2l.html','./oll.html','./pll.html','./importer.html',
  './cross.html','./scramble.html',
  './manifest.webmanifest','./assets/icons/academia-cfop.svg?v=20261031-1',
@@ -50,11 +51,11 @@ const CORE=[
  './assets/css/timer-upgrade.css?v=20261031-timer-interact-1',
  './assets/js/timer-history-ui.mjs?v=20261031-profile-1',
  './v2/timer/records.mjs?v=20261031-profile-1','./v2/timer/telemetry.mjs?v=20261031-1',
- './v2/features/cross-timer.mjs?v=20261031-4',
+ './v2/features/cross-timer.mjs?v=5.13',
  './v2/features/cross-ideas.mjs?v=20261031-1',
- './v2/features/cross.mjs?v=20261031-guided-2',
+ './v2/features/cross.mjs?v=5.13',
  './v2/app.js?v=20261210-ui-v512',
- './assets/css/journey.css?v=20261031-1','./assets/css/cfop-consistency.css?v=5.12','./assets/css/timer-upgrade.css?v=20261210-cube-v507','./assets/js/scramble.js?v=20261210-cube-v507',
+ './assets/css/journey.css?v=20261031-1','./assets/css/cfop-consistency.css?v=5.13','./assets/css/timer-upgrade.css?v=5.13','./assets/js/scramble.js?v=5.13',
  './v2/features/progression.mjs?v=20261031-rpg-2',
  './v2/features/journey.mjs?v=20261031-rpg-3',
  './v2/features/progress.mjs?v=5.12',
@@ -79,7 +80,7 @@ const CORE=[
  './assets/js/importer.js?v=20261103-originaledit-2',
  './v2/data/case-catalog.mjs','./v2/data/algorithm-match.mjs','./v2/data/image-match.mjs','./v2/data/pdf-layout.mjs','./v2/cloud/libraries.mjs?v=20261103-originaledit-1',
  './v2/cursor-glow.js?v=5.10',
- './assets/css/home-backdrop.css?v=5.10','./assets/js/release-refresh.js?v=5.10','./assets/js/version-badge.js?v=5.12',
+ './assets/css/home-backdrop.css?v=5.10','./assets/js/release-refresh.js?v=5.10','./assets/js/version-badge.js?v=5.13',
  './v2/features/library-reference.mjs?v=5.08','./v2/data/trainer-reference.mjs'
 ];
 const OPTIONAL=[
@@ -140,7 +141,7 @@ self.addEventListener('fetch',event=>{
   }
   // Immutable release-tagged resources need no round trip. Older stable URLs remain network-first.
   const version=url.searchParams.get('v');
-  if((req.destination==='script'||req.destination==='style')&&(version==='5.12'||version==='5.11'||version==='5.10'||version==='20261210-ui-v512')){
+  if((req.destination==='script'||req.destination==='style')&&(version==='5.13'||version==='5.12'||version==='5.11'||version==='5.10'||version==='20261210-ui-v512')){
    const cached=await cache.match(req);if(cached)return cached;
   }
   try{

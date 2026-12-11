@@ -1,6 +1,6 @@
 import {solved,apply,facelets} from '../cube/engine.mjs';
 import {cube3D} from '../cube/visual.mjs?v=20261030-20';
-import {createTimerHistory} from '../../assets/js/timer-history-ui.mjs?v=20261031-2';
+import {createTimerHistory} from '../../assets/js/timer-history-ui.mjs?v=5.13';
 import {normalizeAll,statistics,celebrate,shareImage,downloadOrShare} from '../timer/records.mjs?v=20261031-profile-1';
 import {recordTimerSolve} from '../timer/telemetry.mjs?v=20261031-1';
 const PREF='academy-cross-physical-settings-v1';
@@ -13,6 +13,7 @@ let level=[1,2,3,4].includes(Number(previous.level))?Number(previous.level):1;
 let length=[15,20,25].includes(Number(previous.length))?Number(previous.length):20;
 let inspection=[0,8,15,30].includes(Number(previous.inspection))?Number(previous.inspection):15;
 let cubeView=previous.view==='2d'?'2d':'3d';
+let cubeExpanded=false;
 let tab='timer',phase='ready',sequence='',cube=solved(),yaw=-35,pitch=-27;
 let started=0,elapsed=0,frame=0,notice='',pendingPenalty='none',newPB=false;
 const normalizeRecord=r=>{
@@ -87,9 +88,9 @@ const summary=()=>{
 function historyPage(){
  const list=records.filter(r=>r.level===level),s=statsOf(current());
  return '<section class="cross-lab-data"><div class="cross-panel-heading"><h2>Histórico · '+level+' '+(level===1?'meio':'meios')+'</h2><span class="cross-progress">'+s.total+' tentativas</span></div>'+
- '<p class="cross-lab-help">Cada modalidade conserva seu histórico próprio. Erros contam como DNF para as médias.</p>'+
+
  '<div class="cross-lab-history timer-history-root" id="cross-timer-history-panel"></div>'+
- '<p class="cross-lab-help">Toque em um tempo para alterar penalidade, comentário, sessão ou excluir. Também há seleção múltipla, exportação e backup.</p></section>';
+ '</section>';
 }
 function statsPage(){
  const s=statsOf(current()),rows=[['Total',s.total],['Corretas',s.wins],['Taxa de acerto',s.rate+'%'],['Melhor',show(s.best)],
@@ -101,19 +102,20 @@ function statsPage(){
  '<div class="cross-lab-data-actions"><button type="button" data-cross-timer="export">Exportar CSV</button><button type="button" data-cross-timer="share">Compartilhar resultado</button><button type="button" data-cross-timer="png">Baixar cartão PNG</button></div></section>';
 }
 export function crossTimerPage(){
- const s=statsOf(current()),hide=phase==='running',working=active();
+ const s=statsOf(current()),hide=phase==='running',working=active(),settingsLocked=working||phase==='review';
  const prompt=phase==='ready'?'Toque para iniciar '+(inspection?'a inspeção':'o cronômetro'):
   phase==='inspection'?'Inspecionando · toque para antecipar o início':
   phase==='running'?'Toque quando concluir as '+level+' peças de meio':'Tempo parado · registre o resultado';
  return '<section class="cross-lab-timer">'+
- '<div class="cross-lab-hero"><span class="cross-kicker">TREINO COM CUBO FÍSICO · CROSS</span><h1>Timer da cruz</h1>'+
- '<p>Treine uma, duas, três ou as quatro peças de meio. Cada nível tem seu próprio cronômetro e histórico.</p></div>'+
+ '<h1 class="cross-standard-title">Timer da cruz</h1>'+
  '<div class="cross-lab-levels" role="group" aria-label="Escolher cronômetro de cruz">'+
- [1,2,3,4].map(n=>'<button type="button" data-cross-timer="level-'+n+'" '+(working||phase==='review'?'disabled':'')+' aria-pressed="'+(level===n)+'" class="'+(level===n?'selected':'')+'"><small>TIMER '+n+'</small><strong>'+n+'</strong><span>'+(n===1?'peça de meio':'peças de meio')+'</span></button>').join('')+'</div>'+
+ [1,2,3,4].map(n=>'<button type="button" data-cross-timer="level-'+n+'" '+(working||phase==='review'?'disabled':'')+' aria-pressed="'+(level===n)+'" class="'+(level===n?'selected':'')+'"><strong aria-label="TIMER '+n+'">'+n+'</strong><span>'+(n===1?'peça de meio':'peças de meio')+'</span></button>').join('')+'</div>'+
  '<div class="cross-lab-tabs" role="tablist" aria-label="Áreas do timer">'+
- [['timer','Cronômetro'],['history','Histórico'],['stats','Evolução']].map(([id,name])=>'<button role="tab" aria-selected="'+(tab===id)+'" type="button" data-cross-timer="tab-'+id+'" '+(working?'disabled':'')+'>'+name+'</button>').join('')+'</div>'+
+ [['timer','Tempo'],['history','Histórico'],['stats','Evolução']].map(([id,name])=>'<button role="tab" aria-selected="'+(tab===id)+'" type="button" data-cross-timer="tab-'+id+'" '+(working?'disabled':'')+'>'+name+'</button>').join('')+'</div>'+
  (tab==='history'?historyPage():tab==='stats'?statsPage():
  '<div class="cross-lab-timer-content">'+
+ '<div class="cross-lab-scramble"><div><strong>Embaralhamento 3×3</strong><button type="button" data-cross-timer="new" '+(working||phase==='review'?'disabled':'')+' aria-label="Gerar novo embaralhamento">Novo</button></div>'+
+ '<p>'+(!hide?esc(sequence):'Oculto durante a execução')+'</p></div>'+
  '<section class="cross-lab-clock-section"><div class="cross-lab-clock-status">'+(phase==='inspection'?'INSPEÇÃO':phase==='running'?'EXECUÇÃO':phase==='review'?'FINALIZADO':'PRONTO PARA INICIAR')+'</div>'+
  '<button type="button" class="cross-lab-clock" data-cross-timer="clock" '+(phase==='review'?'disabled':'')+' aria-label="'+esc(prompt)+'"><strong id="cross-lab-digits">'+clock()+'</strong><span>'+esc(prompt)+'</span></button>'+
  '<p class="cross-lab-clock-hint">'+(phase==='running'?'Monte as peças de memória e pare no final.':'Toque no relógio ou pressione a barra de espaço.')+'</p>'+
@@ -121,19 +123,15 @@ export function crossTimerPage(){
  '<div class="cross-lab-scores">'+Array.from({length:level+1},(_,n)=>'<button type="button" data-cross-timer="save-'+n+'" class="'+(n===level?'success':'')+'">'+n+' / '+level+'</button>').join('')+'</div>'+
  '<label>Penalidade<select id="cross-lab-penalty"><option value="none" '+(pendingPenalty==='none'?'selected':'')+'>Nenhuma</option><option value="plus2" '+(pendingPenalty==='plus2'?'selected':'')+'>+2 segundos</option><option value="dnf" '+(pendingPenalty==='dnf'?'selected':'')+'>DNF</option></select></label>'+
  '<p class="cross-lab-help">Os resultados de cubo físico são informados pelo usuário, não verificados automaticamente.</p></div>':'')+
- '<p class="cross-lab-notice" role="status">'+esc(notice)+'</p>'+(newPB?'<div class="cross-lab-pb-notice"><strong>✦ Novo recorde pessoal!</strong><button type="button" data-cross-timer="share-pb">Compartilhar recorde</button></div>':'')+'</section>'+
+ '<p class="cross-lab-notice" role="status">'+esc(notice)+'</p>'+(newPB?'<div class="cross-lab-pb-notice"><strong>Novo recorde pessoal!</strong><button type="button" data-cross-timer="share-pb">Compartilhar recorde</button></div>':'')+'</section>'+
  '<div class="cross-lab-snapshot" aria-label="Resumo do nível">'+summary()+'</div>'+
- '<div class="cross-lab-scramble"><div><strong>Embaralhamento 3×3</strong><button type="button" data-cross-timer="new" '+(working||phase==='review'?'disabled':'')+' aria-label="Gerar novo embaralhamento">⟳ Novo</button></div>'+
- '<p>'+(!hide?esc(sequence):'Oculto durante a execução')+'</p></div>'+
- '<div class="cross-lab-settings"><label>Movimentos<select id="cross-lab-length" '+(working?'disabled':'')+'>'+[15,20,25].map(n=>'<option value="'+n+'" '+(length===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
- '<label>Inspeção<select id="cross-lab-inspection" '+(working?'disabled':'')+'>'+[0,8,15,30].map(n=>'<option value="'+n+'" '+(inspection===n?'selected':'')+'>'+(n===0?'Desligada':n+' segundos')+'</option>').join('')+'</select></label>'+
- '<label class="cross-lab-gold-pref"><input type="checkbox" id="cross-lab-gold" '+(localStorage.getItem('cfop-timer-gold-effect-v1')==='false'?'':'checked')+'> Efeito dourado de recorde</label></div>'+
- '<details class="cross-lab-cube-details"><summary>Visualizar cubo embaralhado <span>'+cubeView.toUpperCase()+'</span></summary>'+
- (hide?'<p>Visualização oculta durante a execução.</p>':
- '<div class="cross-cube-area cross-lab-cube">'+(cubeView==='3d'?cube3D(cube,{yaw,pitch,size:168,colors:palette}):net())+'</div>'+
- (cubeView==='3d'?'<div class="cross-camera">'+[['left','←'],['up','↑'],['down','↓'],['right','→']].map(([k,arrow])=>'<button type="button" data-cross-timer="cam-'+k+'">'+arrow+'</button>').join('')+'</div>':''))+'</details>'+
- '<div class="cross-lab-data-actions"><button type="button" data-cross-timer="new" '+(working||phase==='review'?'disabled':'')+'>Novo desafio</button><button type="button" data-cross-timer="cancel" '+(!working&&phase!=='review'?'disabled':'')+'>Cancelar tentativa</button></div>'+
- '</div>')+'</section>';
+ (!hide?'<div class="cross-standard-cube '+(cubeExpanded?'expanded':'')+'"><button type="button" class="cross-preview-button cross-cube-area" data-cross-timer="cube-size" aria-expanded="'+cubeExpanded+'" aria-label="Ampliar ou reduzir cubo">'+(cubeView==='3d'?cube3D(cube,{yaw,pitch,size:cubeExpanded?168:100,colors:palette}):net())+'</button>'+(cubeView==='3d'&&cubeExpanded?'<div class="cross-camera">'+[['left','←'],['up','↑'],['down','↓'],['right','→']].map(([k,arrow])=>'<button type="button" data-cross-timer="cam-'+k+'">'+arrow+'</button>').join('')+'</div>':'')+'</div>':'')+
+ ((working||phase==='review')?'<div class="cross-lab-data-actions"><button type="button" data-cross-timer="cancel">Cancelar tentativa</button></div>':'')+
+ '</div>')+'<dialog id="cross-settings-dialog" class="scramble-menu-dialog" aria-labelledby="cross-settings-title"><div class="scramble-menu-heading"><h2 id="cross-settings-title">Configurações</h2><button type="button" data-cross-close-menu aria-label="Fechar">×</button></div>'+ 
+ '<div class="cross-lab-settings"><label>Movimentos<select id="cross-lab-length" '+(settingsLocked?'disabled':'')+'>'+[15,20,25].map(n=>'<option value="'+n+'" '+(length===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+ '<label>Inspeção<select id="cross-lab-inspection" '+(settingsLocked?'disabled':'')+'>'+[0,8,15,30].map(n=>'<option value="'+n+'" '+(inspection===n?'selected':'')+'>'+(n===0?'Desligada':n+' segundos')+'</option>').join('')+'</select></label>'+
+ '<label class="cross-lab-gold-pref"><input type="checkbox" id="cross-lab-gold" '+(localStorage.getItem('cfop-timer-gold-effect-v1')==='false'?'':'checked')+'> Efeito dourado de recorde</label><label>Visualização<select id="cross-lab-view" '+(settingsLocked?'disabled':'')+'><option value="3d" '+(cubeView==='3d'?'selected':'')+'>Cubo 3D</option><option value="2d" '+(cubeView==='2d'?'selected':'')+'>Cubo 2D</option></select></label></div>'+
+ '<button type="button" class="scramble-menu-done" data-cross-close-menu>Concluir</button></dialog></section>';
 }
 export function crossTimerBusy(){return active()}
 export function crossTimerSuspend(){cancelAnimationFrame(frame);frame=0;if(active()){phase='ready';elapsed=0}}
@@ -144,10 +142,11 @@ function shareCard(exportFile=false){
   penalty:r.penalty==='plus2'?'+2':r.penalty==='dnf'?'DNF':'OK'
  }));
  const canvas=shareImage({title:'Minha evolução no Cross',subtitle:level+' '+(level===1?'peça de meio':'peças de meio'),solves:eligible});
- downloadOrShare(canvas,'academia-cfop-cross-'+level+'.png',!exportFile).catch(err=>alert('Não foi possível compartilhar: '+err.message));
+ downloadOrShare(canvas,'academia-cfop-cross-'+level+'.png',!exportFile).catch(err=>alert('Não foi possível compartilhar. Tente novamente.'));
 }
 export function crossTimerAction(button){
  const cmd=button?.dataset?.crossTimer;if(!cmd)return false;
+ if(cmd==='cube-size'){cubeExpanded=!cubeExpanded;return true}
  if(cmd==='clock'){
   if(phase==='ready'){phase=inspection?'inspection':'running';started=performance.now();elapsed=0;notice=''}
   else if(phase==='inspection'){phase='running';started=performance.now()}
@@ -201,7 +200,7 @@ export function crossTimerAction(button){
 export function crossTimerChange(node){
  if(node.id==='cross-lab-penalty'){pendingPenalty=['plus2','dnf'].includes(node.value)?node.value:'none';return false}
  if(node.id==='cross-lab-gold'){localStorage.setItem('cfop-timer-gold-effect-v1',String(node.checked));return false}
- if(active())return false;
+ if(active()||phase==='review')return false;
  if(node.id==='cross-lab-length'&&[15,20,25].includes(Number(node.value))){length=Number(node.value);savePrefs();nextScramble();return true}
  if(node.id==='cross-lab-inspection'&&[0,8,15,30].includes(Number(node.value))){inspection=Number(node.value);savePrefs();return true}
  if(node.id==='cross-lab-view'&&['2d','3d'].includes(node.value)){cubeView=node.value;savePrefs();return true}
@@ -215,7 +214,7 @@ export function crossTimerBind(render){
    root,kind:'cross'+level,
    getRecords:()=>normalizeAll(records.filter(r=>r.level===level)),
    setRecords:next=>{records=[...records.filter(r=>r.level!==level),...next.map(normalizeRecord).filter(Boolean)].slice(-3500);saveRecords()},
-   onUpdate:()=>render()
+   onUpdate:()=>{const heading=document.querySelector('.cross-lab-data .cross-progress');if(heading)heading.textContent=statsOf(current()).total+' tentativas'}
   });manager.render()
  }
  if(!active())return;

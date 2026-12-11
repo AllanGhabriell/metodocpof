@@ -47,7 +47,7 @@ function lesson(){
   hintStep===2?
   'Próximo movimento de uma solução de referência: '+(suggestion[0]||'O cubo já está resolvido.')+'.':
   'Sequência reversa de referência: '+(reference||'Cubo resolvido')+'. Ela é válida, mas não necessariamente a mais curta.';
- return '<section class="cross-lab-lesson"><div class="cross-lab-lesson-top"><div><span class="cross-kicker">APRENDIZADO PASSO A PASSO</span><h2>Entenda a cruz</h2></div><span class="cross-progress">'+correct+' / '+count+' peças corretas</span></div>'+
+ return '<section class="cross-lab-lesson"><div class="cross-lab-lesson-top"><div><h2>Entenda a cruz</h2></div><span class="cross-progress">'+correct+' / '+count+' peças corretas</span></div>'+
   '<nav aria-label="Etapas do aprendizado" class="cross-lab-lesson-steps">'+steps.map((s,i)=>'<button type="button" data-cross="guide-'+i+'" aria-current="'+(guideStep===i?'step':'false')+'"><b>'+(i+1)+'</b><span>'+s+'</span></button>').join('')+'</nav>'+
   '<div class="cross-lab-lesson-text"><strong>'+steps[guideStep]+'</strong><p>'+messages[guideStep]+'</p>'+
   '<p><small>Meta: '+count+' '+(count===1?'peça de meio':'peças de meio')+' · A cruz fica na face inferior, alinhada aos centros laterais.</small></p></div>'+
@@ -59,14 +59,14 @@ export function crossPage(){
  if(!scramble)newCross();
  const correct=selected.filter(complete).length;
  const done=correct===selected.length;
- return '<div class="cross-intro"><span class="eyebrow">ACADEMIA CFOP · TREINAMENTO</span><h1>Treino de cruz</h1><p class="muted">Monte a cruz branca na face inferior, alinhando cada peça de meio com a cor do centro lateral.</p></div>'+
- (mode==='guided'?lesson():'')+'<div class="cross-workspace"><section class="cross-training-panel"><div class="cross-panel-heading"><div><span class="cross-kicker">DESAFIO ATUAL</span><h2>'+(count===4?'Cruz completa':count+' '+(count===1?'peça de meio':'peças de meio'))+'</h2></div><span class="cross-progress '+(done?'is-complete':'')+'">'+correct+' de '+count+' corretas</span></div>'+
+ return '<div class="cross-intro"><h1>Treino de cruz</h1><p class="muted">Monte a cruz branca na face inferior, alinhando cada peça de meio com a cor do centro lateral.</p></div>'+
+ (mode==='guided'?lesson():'')+'<div class="cross-workspace"><section class="cross-training-panel"><div class="cross-panel-heading"><div><h2>'+(count===4?'Cruz completa':count+' '+(count===1?'peça de meio':'peças de meio'))+'</h2></div><span class="cross-progress '+(done?'is-complete':'')+'">'+correct+' de '+count+' corretas</span></div>'+
  '<div class="cross-view-tabs" role="group" aria-label="Visualização do cubo"><button data-cross="view-cube" aria-pressed="'+(view==='cube')+'" class="'+(view==='cube'?'selected':'')+'">Cubo 3D</button><button data-cross="view-net" aria-pressed="'+(view==='net')+'" class="'+(view==='net'?'selected':'')+'">Cubo aberto</button></div>'+
  '<div class="cross-cube-area">'+(view==='cube'?cube3D(state,{yaw,pitch,size:168,colors}):net())+'</div>'+
  (view==='cube'?'<div class="cross-camera"><button data-cross="left" aria-label="Girar visualização para esquerda">←</button><button data-cross="up" aria-label="Inclinar visualização para cima">↑</button><button data-cross="down" aria-label="Inclinar visualização para baixo">↓</button><button data-cross="right" aria-label="Girar visualização para direita">→</button></div>':'')+
  '<div class="cross-scramble"><span>EMBARALHAMENTO</span><strong>'+esc(scramble)+'</strong></div>'+
  '<div class="cross-main-actions"><button class="cross-primary" data-cross="new">Novo desafio</button><button data-cross="undo" '+(history.length?'':'disabled')+'>Desfazer</button><button data-cross="check">Conferir</button></div><p class="cross-feedback" role="status" aria-live="polite">'+esc(message)+'</p></section>'+
- '<aside class="cross-side-panel"><details class="cross-options" open><summary>Configurações do treino</summary>'+options()+'</details>'+
+ '<aside class="cross-side-panel"><details class="cross-options"><summary>Configurações do treino</summary>'+options()+'</details>'+
  '<div class="cross-instructions"><h2>'+(mode==='guided'?'Como treinar':'Treino livre')+'</h2>'+(mode==='guided'?'<p>1. Observe o embaralhamento e as peças de meio que precisam ser resolvidas.</p><p>2. Use os movimentos abaixo para posicionar as peças.</p><p>3. Confira quando a cruz estiver alinhada.</p>':'<p>Resolva as peças de meio escolhidas sem instruções de sequência. Você pode conferir o resultado quando quiser.</p>')+
  '<p class="cross-targets">Peças de meio-alvo: '+selected.map(t=>'<span>'+t.name+'</span>').join(' ')+'</p></div>'+
  '<div class="cross-move-panel"><h2>Movimentar o cubo</h2><p>Toque nas notações para executar os movimentos.</p><div class="cross-moves">'+['U','D','R','L','F','B'].map(m=>'<div class="cross-move-row">'+[m,m+"'",m+'2'].map(turn=>'<button type="button" data-crossmove="'+turn+'">'+turn+'</button>').join('')+'</div>').join('')+'</div></div></aside></div>';
