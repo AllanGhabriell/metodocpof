@@ -35,13 +35,9 @@ export function progressSummary(){
  return {xp,level:levelFromXp(xp).level,streak,today:data.records.filter(r=>r.date===today()).length+coachEvents.filter(e=>dateOf(new Date(e.at))===today()).length,kinds};
 }
 export function progressDashboard(){
- const summary=progressSummary(),badges=earnedAchievements(data.records),rank=journeyIdentity(summary.xp);
+ const summary=progressSummary(),rank=journeyIdentity(summary.xp);
  return academyDashboard(data.records,summary.xp,summary.level)+
- '<section class="academy-insight-card journey-dashboard"><span class="academy-overline">SUA JORNADA</span><h2>'+esc(rank.title)+' · '+(rank.creator?'Patente Divina':'Nível '+summary.level)+'</h2><div class="journey-meter"><span style="width:'+rank.percent+'%"></span></div><p>'+summary.xp.toLocaleString('pt-BR')+' XP acumulados · '+(rank.needed?rank.earned+' / '+rank.needed+' XP até o próximo nível':'Nível máximo')+'</p><p>Seus treinos são acompanhados automaticamente. Personalize sua jornada e seu foco na área Meu perfil.</p></section>'+
- '<section class="academy-insight-card academy-achievements"><div><span class="academy-overline">CONQUISTAS</span>'+
- '<h2>'+badges.filter(b=>b.earned).length+' de '+badges.length+' desbloqueadas</h2>'+
- '<p>XP '+summary.xp+' · Nível '+summary.level+'. Conquistas são calculadas a partir de treinos e tempos realmente registrados.</p></div>'+
- '<div class="academy-achievement-chips">'+badges.slice(0,8).map(b=>'<span class="'+(b.earned?'earned':'')+'">'+(b.earned?'★ ':'☆ ')+esc(b.title)+'</span>').join('')+'</div></section>';
+ '<section class="academy-insight-card journey-dashboard"><h2>'+esc(rank.title)+' · '+(rank.creator?'Patente Divina':'Nível '+summary.level)+'</h2><div class="journey-meter"><span style="width:'+rank.percent+'%"></span></div><p>'+summary.xp.toLocaleString('pt-BR')+' XP acumulados · '+(rank.needed?rank.earned+' / '+rank.needed+' XP até o próximo nível':'Nível máximo')+'</p></section>';
 }
 
 const week=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],stage=['Cross','F2L','OLL','PLL','Livre'];
@@ -56,18 +52,17 @@ export function profilePage(){
  const activity=academyActivityData(data.records),id=identityState(),rank=journeyIdentity(progressSummary().xp);
  const n=id.nickname||'Cubista',initial=(n[0]||'C').toUpperCase();
  const photo=id.avatar?'<img src="'+id.avatar+'" alt="Foto de perfil" class="academy-profile-photo">':esc(initial);
- return '<section class="academy-profile-hero"><span class="academy-overline">SEU ESPAÇO · ACADEMIA CFOP</span>'+
+ return '<section class="academy-profile-hero">'+
  '<div class="academy-profile-main"><div class="academy-profile-big-avatar journey-frame-'+esc(rank.frame)+'" aria-hidden="true">'+photo+'</div>'+
  '<div class="academy-profile-person"><h1 class="journey-name-'+esc(rank.name)+'">'+esc(n)+'</h1><div class="journey-profile-title">'+esc(rank.title)+' · Nível '+rank.level+'</div><p>'+
- (id.userId?'Seu cubo, seus resultados e seu ritmo de aprendizagem.':
- 'Visitante: seus treinos ficam neste aparelho e não estão protegidos por uma conta.')+
- '</p></div><button type="button" data-page="dashboard">Ver minha evolução →</button></div>'+
+ (id.userId?'':'Visitante · dados neste aparelho')+
+ '</p></div></div>'+
  '<div class="academy-profile-numbers"><span><strong>'+activity.streak+'</strong> dias de sequência</span>'+
  '<span><strong>'+activity.cases.length+'</strong> casos registrados</span>'+
  '<span><strong>'+activity.times.length+'</strong> tempos salvos</span></div></section>'+
  journeyPanel(progressSummary().xp,data.records)+identityPanel()+
- '<section class="card academy-profile-settings"><div class="academy-settings-head"><span class="academy-overline">DADOS E BACKUP</span>'+
- '<h2>Seu progresso</h2><p>Exporte seus treinos para manter uma cópia independente.</p></div>'+
+ '<section class="card academy-profile-settings"><div class="academy-settings-head">'+
+ '<h2>Dados</h2></div>'+
  '<details class="profile-fold"><summary><span><strong>Backup e dados</strong><small>Exportar ou recuperar seu progresso local</small></span>'+
  '<span aria-hidden="true">⌄</span></summary><div class="profile-fold-content">'+
  '<p class="muted">Visitantes dependem deste navegador; contas conectadas podem sincronizar seus dados. Um backup JSON é recomendado antes de trocar de aparelho.</p>'+

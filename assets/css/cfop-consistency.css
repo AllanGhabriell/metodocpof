@@ -1,0 +1,65 @@
+/* Academia CFOP 5.07 — shared presentation for Studio tools only.
+   Home, dedicated trainer pages and Timer history/stats are not targets. */
+html.studio-page,body.studio-page{
+ --cfop-control-height:44px;--cfop-control-radius:11px;--cfop-gap:12px;
+ --cfop-line:rgba(145,184,255,.28);--cfop-panel:linear-gradient(145deg,rgba(15,43,78,.88),rgba(10,21,44,.83));
+ background:radial-gradient(1100px 680px at 8% 8%,#18346a 0%,transparent 52%),radial-gradient(900px 520px at 92% 82%,#2c0f4b 0%,transparent 55%),linear-gradient(145deg,#05070f 0%,#0f1830 100%)!important;
+ background-attachment:fixed!important;background-size:cover!important;
+}
+body.studio-page .original-studio-header{display:grid!important;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;width:min(1040px,calc(100% - 24px));padding:10px 12px;margin:12px auto 0;min-height:0;background:rgba(9,23,46,.78)!important;border:1px solid var(--cfop-line);border-radius:15px}
+body.studio-page .original-studio-header .original-back{display:grid;place-items:center;width:44px;height:44px}
+body.studio-page .original-studio-header .studio-brand-mark{min-width:0;font-size:clamp(16px,3vw,23px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.studio-page .studio-page-identity{display:block;min-width:0;text-align:right}
+body.studio-page .studio-page-identity strong{font-size:14px}
+body.studio-page .original-studio-content{width:min(1040px,calc(100% - 24px));margin:14px auto 36px;padding-bottom:0;display:grid;gap:var(--cfop-gap);min-width:0}
+body.studio-page .original-studio-content h1{font-size:clamp(20px,3vw,27px);line-height:1.25;margin:0 0 4px}
+body.studio-page .original-studio-content h2{font-size:clamp(16px,2.3vw,20px);line-height:1.3;margin:0 0 8px}
+body.studio-page .original-studio-content h3{font-size:15px;margin:0 0 5px}
+body.studio-page .original-studio-content .card,body.studio-page .original-studio-content .academy-insight-card,body.studio-page .academy-profile-hero{min-width:0;margin:0;padding:clamp(12px,2vw,18px);border:1px solid var(--cfop-line);border-radius:15px;background:var(--cfop-panel);box-shadow:0 8px 24px #0002}
+body.studio-page .original-studio-content p{margin:6px 0;line-height:1.45}
+body.studio-page .original-studio-content :is(button:not(.move-button):not(.sim-move-tab),.cfop-action,.admin-publish-primary){min-height:var(--cfop-control-height);border-radius:var(--cfop-control-radius);padding:8px 14px;font:650 13px/1.2 system-ui,sans-serif;white-space:normal;max-width:100%;width:auto}
+body.studio-page .original-studio-content :is(.studio-actions,.row,.identity-actions,.academy-share-actions){gap:8px;flex-wrap:wrap}
+body.studio-page .original-studio-content .field,body.studio-page .original-studio-content :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select){min-height:var(--cfop-control-height);border-radius:var(--cfop-control-radius);max-width:100%;min-width:0}
+body.studio-page .original-studio-content .studio-form{gap:10px}
+body.studio-page .original-studio-content :is(.profile-fold,.cfop-group,.account-email,.account-notices){margin:0;border:1px solid var(--cfop-line);border-radius:12px;min-width:0}
+body.studio-page .original-studio-content :is(.profile-fold,.cfop-group,.account-email,.account-notices)>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:10px 12px;font-weight:700;font-size:14px;list-style:none}
+body.studio-page .original-studio-content :is(.profile-fold,.cfop-group,.account-email,.account-notices)>summary::-webkit-details-marker{display:none}
+body.studio-page .original-studio-content .cfop-group>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 4px 4px}
+body.studio-page .original-studio-content .cfop-group[open]>summary::after{transform:rotate(225deg);margin-bottom:0}
+body.studio-page .cfop-group-body,body.studio-page .profile-fold-content{display:grid;gap:12px;padding:10px 0 0}
+body.studio-page .original-studio-content .profile-destination-grid{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px}
+body.studio-page .cfop-action{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#eef8ff;border:1px solid #64b7e255;background:linear-gradient(145deg,#3370b2,#21508d)}
+body.studio-page .academy-profile-main{margin:0;gap:12px;flex-wrap:nowrap}
+body.studio-page .academy-profile-main .academy-profile-person{flex:1;min-width:0}
+body.studio-page .academy-profile-person h1{overflow-wrap:anywhere}
+body.studio-page .academy-profile-numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;gap:6px}
+body.studio-page .academy-profile-numbers span{min-width:0;flex-direction:column;align-items:flex-start;padding:8px;font-size:11px;gap:3px}
+body.studio-page .academy-profile-numbers strong{font-size:17px}
+body.studio-page .academy-dashboard-kpis{gap:8px;margin:0}
+body.studio-page .academy-dashboard-kpi{padding:12px;gap:4px;border-radius:12px;background:var(--cfop-panel)}
+body.studio-page .academy-dashboard-kpi strong{font-size:clamp(17px,3vw,23px)}
+body.studio-page .academy-insight-grid,body.studio-page .academy-training-stage-grid{gap:10px;margin:0}
+body.studio-page .academy-achievement-collection{display:grid;grid-template-columns:1fr;gap:7px;max-height:clamp(180px,35dvh,320px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#527ca8 #0b1930;padding:0 5px 0 0;touch-action:pan-y}
+body.studio-page .academy-achievement-collection article{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:9px;min-height:55px;margin:0;padding:8px;border-radius:10px}
+body.studio-page .academy-achievement-collection article small{overflow-wrap:anywhere}
+body.studio-page .academy-achievement-collection article button{font-size:12px;padding:6px 9px;min-height:40px}
+body.studio-page .cfop-medal{display:grid;place-items:center;color:#a4c7eb}
+body.studio-page .academy-achievement-collection .earned .cfop-medal{color:#f1cd79}
+body.studio-page .cfop-share-fold{margin-top:12px!important;padding:0 8px}
+body.studio-page .cfop-share-fold .academy-share-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0 4px 10px}
+body.studio-page #cfop-share-status:empty{display:none}
+body.studio-page .academy-privacy-note{font-size:12px;opacity:.8;margin:0}
+body.studio-page .original-studio-footer{margin:8px 0 0;font-size:11px}
+@media(max-width:600px){
+ body.studio-page .original-studio-header{grid-template-columns:44px minmax(0,1fr);gap:6px;padding:8px}
+ body.studio-page .studio-page-identity{grid-column:2;text-align:left;margin:0;line-height:1}
+ body.studio-page .original-back{grid-row:1/3}
+ body.studio-page .original-studio-content .studio-two,body.studio-page .original-studio-content .split,body.studio-page .academy-insight-grid{grid-template-columns:1fr;gap:10px}
+ body.studio-page .academy-dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.studio-page .academy-profile-numbers span{font-size:10px}
+ body.studio-page .academy-profile-big-avatar{width:54px;height:54px;flex-basis:54px;border-radius:14px}
+ body.studio-page .original-studio-content .journey-cosmetics{grid-template-columns:1fr}
+ body.studio-page .academy-achievement-collection article{grid-template-columns:22px minmax(0,1fr) auto;gap:5px}
+}
+
+body.studio-page .academy-achievement-collection:focus-within{outline-offset:3px}

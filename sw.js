@@ -1,6 +1,6 @@
 /* GitHub Pages app shell — network-first, version-aware resource fallback.
    Never reuse an old JS module under a different ?v= version. */
-const CACHE='cfop-studio-offline-20261210-v506';
+const CACHE='cfop-studio-offline-20261210-v507';
 const CORE=[
  './index.html','./studio.html','./f2l.html','./oll.html','./pll.html','./importer.html',
  './cross.html','./scramble.html',
@@ -12,8 +12,8 @@ const CORE=[
  './v2/features/cross-timer.mjs?v=20261031-4',
  './v2/features/cross-ideas.mjs?v=20261031-1',
  './v2/features/cross.mjs?v=20261031-guided-2',
- './v2/app.js?v=20261210-sync-v506',
- './assets/css/journey.css?v=20261031-1',
+ './v2/app.js?v=20261210-ui-v507',
+ './assets/css/journey.css?v=20261031-1','./assets/css/cfop-consistency.css?v=5.07','./assets/css/timer-upgrade.css?v=20261210-cube-v507','./assets/js/scramble.js?v=20261210-cube-v507',
  './v2/features/progression.mjs?v=20261031-rpg-2',
  './v2/features/journey.mjs?v=20261031-rpg-3',
  './v2/features/progress.mjs?v=20261106-delete-fix-3',

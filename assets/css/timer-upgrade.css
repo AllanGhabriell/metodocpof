@@ -376,3 +376,10 @@ body.timer-space-ready .scramble-clock #timer-display{
  border:1px solid rgba(244,207,126,.5);
  background:rgba(13,29,51,.7);color:#ffebbc;cursor:pointer;
 }
+
+/* 5.07: only the preview, not the clock/history/statistics. */
+.scramble-body.scramble-timer-active .scramble-cube-section:not([hidden]){display:flex!important;align-items:center;justify-content:center;padding:3px 0;margin-inline:auto}
+.scramble-body.scramble-timer-active .scramble-cube-section.cube-mini:not([hidden]){justify-content:center}
+.scramble-body.scramble-timer-active .scramble-cube-section #scramble-cube{display:grid;place-items:center;margin-inline:auto;cursor:zoom-out}
+.scramble-body.scramble-timer-active .scramble-cube-section.cube-mini #scramble-cube{cursor:zoom-in}
+.scramble-body.scramble-timer-active .scramble-cube-section #scramble-cube:focus-visible{outline:2px solid #8fd5f2;outline-offset:2px;border-radius:10px}

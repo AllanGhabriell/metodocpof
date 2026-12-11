@@ -39,10 +39,10 @@ let jokeTimeout=null;
 function recordJoke(ms){
  if(ms>=WORLD_RECORD_3X3_MS)return;
  const jokes=[
-  'Ei, trapaceiro interdimensional! Você resolveu ou teleportou o cubo? 👀',
-  'Mais rápido que o recorde mundial? A polícia dos cubos quer conversar! 🚨',
-  'Calma, velocista! Esse cubo veio montado de fábrica? 🤨',
-  'Os algoritmos pediram demissão. Você hackeou a realidade? 🧙'
+  'Ei, trapaceiro interdimensional! Você resolveu ou teleportou o cubo?',
+  'Mais rápido que o recorde mundial? A polícia dos cubos quer conversar!',
+  'Calma, velocista! Esse cubo veio montado de fábrica?',
+  'Os algoritmos pediram demissão. Você hackeou a realidade?'
  ];
  const box=$('scramble-world-joke');
  $('scramble-world-joke-text').textContent=jokes[Math.floor(Math.random()*jokes.length)];
@@ -65,7 +65,7 @@ function drawCube(){
  const target=$('scramble-cube');
  if(!target)return;
  target.innerHTML=cubeView==='2d'?cube2D(state):cube3D(state,{yaw,pitch,size:150});
- target.setAttribute('aria-label','Cubo '+(cubeView==='2d'?'2D':'3D')+' embaralhado. Arraste para girar ou toque para iniciar/parar o tempo.');
+ target.setAttribute('aria-label','Cubo embaralhado. Toque para ampliar ou reduzir; arraste para girar.');
 }
 function rotateCube(){
  const scene=$('scramble-cube')?.querySelector('.cube3d-scene');
@@ -148,7 +148,7 @@ $('inspection-toggle').checked=inspectionEnabled;
 $('scramble-length').value=String(scrambleLength);
 $('scramble-length').addEventListener('change',e=>{scrambleLength=Number(e.target.value);localStorage.setItem('academy-scramble-length',String(scrambleLength));if(!running&&!inspection)scramble()});
 $('cube-view').value=cubeView;
-$('cube-view').addEventListener('change',e=>{cubeView=e.target.value==='2d'?'2d':'3d';localStorage.setItem('academy-cube-view',cubeView);$('scramble-cube-heading').textContent=cubeView==='2d'?'Cubo 2D':'Cubo 3D';drawCube()});
+$('cube-view').addEventListener('change',e=>{cubeView=e.target.value==='2d'?'2d':'3d';localStorage.setItem('academy-cube-view',cubeView); drawCube()});
 $('inspection-toggle').addEventListener('change',e=>{inspectionEnabled=e.target.checked;localStorage.setItem('academy-inspection',String(inspectionEnabled));if(inspection){inspection=false;cancelAnimationFrame(inspectionRaf);$('timer-display').textContent='0.00';$('timer-status').textContent='Toque nesta área ou pressione espaço para começar'}});
 const cubeSection=document.querySelector('.scramble-cube-section');
 const cubeTarget=$('scramble-cube');
@@ -156,29 +156,26 @@ const cubeMiniKey='academy-scramble-cube-mini-v1';
 let cubeMini=localStorage.getItem(cubeMiniKey)==='true';
 function updateCubeSize(){
  cubeSection.classList.toggle('cube-mini',cubeMini);
- const button=$('cube-size-toggle');
- button.textContent=cubeMini?'⤢ Ampliar':'− Reduzir';
- button.setAttribute('aria-label',cubeMini?'Ampliar cubo':'Reduzir cubo');
- button.setAttribute('aria-pressed',String(cubeMini));
+ cubeTarget.setAttribute('aria-expanded',String(!cubeMini));
 }
 updateCubeSize();
 function toggleCubeSize(){
  cubeMini=!cubeMini;localStorage.setItem(cubeMiniKey,String(cubeMini));updateCubeSize();
 }
-$('cube-size-toggle').addEventListener('click',toggleCubeSize);
+
 $('scramble-world-joke-close').addEventListener('click',()=>{$('scramble-world-joke').hidden=true;clearTimeout(jokeTimeout)});
 let cubePointer=null;
 cubeTarget.addEventListener('pointerdown',e=>{
  if(view!=='timer'||document.querySelector('dialog[open]'))return;
  if(e.pointerType==='mouse'&&e.button!==0)return;
- cubePointer={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+ cubePointer={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false};
  cubeTarget.setPointerCapture?.(e.pointerId);
 });
 cubeTarget.addEventListener('pointermove',e=>{
  const p=cubePointer;
  if(!p||p.id!==e.pointerId)return;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;
- if(Math.abs(dx)+Math.abs(dy)>8)p.moved=true;
+ if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>8)p.moved=true;
  if(p.moved&&cubeView==='3d'&&!cubeMini){
   e.preventDefault();
   yaw+=dx*.65;
@@ -191,17 +188,13 @@ cubeTarget.addEventListener('pointerup',e=>{
  const p=cubePointer;
  if(!p||p.id!==e.pointerId)return;
  cubePointer=null;
- if(!p.moved){
-  if(cubeMini)toggleCubeSize();
-  else if(view==='timer'&&!document.querySelector('dialog[open]'))action();
- }
+ if(!p.moved&&view==='timer'&&!document.querySelector('dialog[open]'))toggleCubeSize();
 });
 cubeTarget.addEventListener('pointercancel',()=>cubePointer=null);
 cubeTarget.addEventListener('keydown',e=>{
  if(e.code==='Enter'){
   e.preventDefault();
-  if(cubeMini)toggleCubeSize();
-  else action();
+  if(view==='timer'&&!document.querySelector('dialog[open]'))toggleCubeSize();
  }
 });
 // Grande região central de toque: permite parar o timer sem procurar os dígitos.

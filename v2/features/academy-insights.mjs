@@ -127,15 +127,15 @@ export function academyTrainingPanel(records){
   {label:'Registrar 3 tempos',progress:measured.length,target:3,detail:'Cronômetro 3×3 · últimos 7 dias'},
   {label:'Passar pelas 3 etapas',progress:touched.size,target:3,detail:'F2L, OLL e PLL'}
  ];
- const missionsHtml='<section class="academy-insight-card academy-missions"><header><div><span class="academy-overline">MISSÕES DA SEMANA</span><h2>Pequenos desafios, sem obrigação</h2></div><span class="academy-stat-mark">'+missions.filter(m=>m.progress>=m.target).length+' / '+missions.length+' concluídos</span></header>'+
- '<p>Propostas de prática da última semana, sem tarefas atrasadas ou perda de progresso.</p><div class="academy-missions-grid">'+missions.map(m=>'<article class="academy-mission '+(m.progress>=m.target?'complete':'')+'"><div><strong>'+m.label+'</strong><small>'+m.detail+'</small></div><span>'+Math.min(m.progress,m.target)+'/'+m.target+'</span><div class="academy-mission-track"><i style="width:'+Math.min(100,Math.round(m.progress/m.target*100))+'%"></i></div></article>').join('')+'</div></section>';
+ const missionsHtml='<section class="academy-insight-card academy-missions"><header><div><h2>Missões da semana</h2></div><span class="academy-stat-mark">'+missions.filter(m=>m.progress>=m.target).length+' / '+missions.length+' concluídos</span></header>'+
+ ' <div class="academy-missions-grid">'+missions.map(m=>'<article class="academy-mission '+(m.progress>=m.target?'complete':'')+'"><div><strong>'+m.label+'</strong><small>'+m.detail+'</small></div><span>'+Math.min(m.progress,m.target)+'/'+m.target+'</span><div class="academy-mission-track"><i style="width:'+Math.min(100,Math.round(m.progress/m.target*100))+'%"></i></div></article>').join('')+'</div></section>';
  const stageRows=TRAINING_STAGES.map(([id,label,total])=>{
   const n=coachNumbers(records,id,settings.stages?.[id]?.cases,now);
   const pct=Math.round(n.unique/total*100);
-  return '<article class="academy-training-stage"><header><div><h3>'+label+'</h3><p>'+n.unique+' dos '+total+' casos já praticados</p></div><a href="'+id+'.html">Treinar →</a></header><div class="academy-skill-progress"><span style="width:'+pct+'%"></span></div><div class="academy-stage-metrics"><span><strong>'+n.attempts+'</strong> práticas</span><span><strong>'+formatSeconds(n.avg)+'</strong> média do caso</span><span><strong>'+n.hard+'</strong> difíceis</span><span><strong>'+n.due+'</strong> revisões sugeridas</span><span><strong>'+formatSeconds(n.recognition)+'</strong> reconhecimento marcado</span></div></article>';
+  return '<article class="academy-training-stage"><header><div><h3>'+label+'</h3><p>'+n.unique+' dos '+total+' casos já praticados</p></div></header><div class="academy-skill-progress"><span style="width:'+pct+'%"></span></div><div class="academy-stage-metrics"><span><strong>'+n.attempts+'</strong> práticas</span><span><strong>'+formatSeconds(n.avg)+'</strong> média do caso</span><span><strong>'+n.hard+'</strong> difíceis</span><span><strong>'+n.due+'</strong> revisões sugeridas</span><span><strong>'+formatSeconds(n.recognition)+'</strong> reconhecimento marcado</span></div></article>';
  }).join('');
- return '<section class="academy-insight-card academy-goal-config"><header><div><span class="academy-overline">SUA ROTINA</span><h2>Metas flexíveis</h2></div><span class="academy-stat-mark">'+xp+' XP de treinos</span></header>'+
- '<p>Você decide quando praticar. A sequência conta dias ativos, mas nenhuma revisão vira obrigação.</p>'+
+ return '<section class="academy-insight-card academy-goal-config"><header><div><h2>Metas flexíveis</h2></div><span class="academy-stat-mark">'+xp+' XP de treinos</span></header>'+
+ ''+
  '<div class="academy-goal-settings"><label>Ritmo<select id="academy-goal-period"><option value="daily"'+(settings.goalPeriod==='daily'?' selected':'')+'>Diário</option><option value="weekly"'+(settings.goalPeriod==='weekly'?' selected':'')+'>Semanal</option><option value="free"'+(settings.goalPeriod==='free'?' selected':'')+'>Livre</option></select></label>'+
  '<label>Casos por dia<input type="number" id="academy-daily-goal" min="1" max="119" value="'+settings.dailyGoal+'"></label>'+
  '<label>Casos por semana<input type="number" id="academy-weekly-goal" min="1" max="999" value="'+settings.weeklyGoal+'"></label>'+
@@ -143,25 +143,24 @@ export function academyTrainingPanel(records){
  (settings.goalPeriod!=='free'?'<div class="academy-goal-visual"><div class="academy-goal-progress"><span style="width:'+completion+'%"></span></div><strong>'+current+' / '+target+'</strong><small>'+completion+'% da meta '+(settings.goalPeriod==='daily'?'diária':'semanal')+'</small></div>':'<p class="academy-no-goal">Modo livre: você pratica sem metas numéricas.</p>')+'</section>'+
  missionsHtml+
  '<div class="academy-training-stage-grid">'+stageRows+'</div>'+
- '<div class="academy-insight-grid"><section class="academy-insight-card"><header><div><span class="academy-overline">FREQUÊNCIA</span><h2>Práticas por modalidade</h2></div></header><p>Últimos 14 dias · F2L, OLL e PLL.</p>'+practiceDaysChart(records)+
+ '<div class="academy-insight-grid"><section class="academy-insight-card"><header><div><h2>Práticas por modalidade</h2></div></header><p>Últimos 14 dias · F2L, OLL e PLL.</p>'+practiceDaysChart(records)+
  '<div class="academy-training-legend"><span><i class="stage-f2l"></i>F2L</span><span><i class="stage-oll"></i>OLL</span><span><i class="stage-pll"></i>PLL</span></div></section>'+
- '<section class="academy-insight-card"><header><div><span class="academy-overline">METODOLOGIA</span><h2>Modos utilizados</h2></div></header>'+
- '<p>Como você distribuiu suas práticas registradas.</p><div class="academy-mode-stats">'+modes.map(([id,label])=>'<div><span>'+label+'</span><div><i style="width:'+(100*modesCount[id]/maxMode).toFixed(0)+'%"></i></div><strong>'+modesCount[id]+'</strong></div>').join('')+'</div></section></div>'+
- '<section class="academy-insight-card academy-stage-speed"><header><div><span class="academy-overline">PROGRESSO TÉCNICO</span><h2>Velocidade por etapa</h2></div><span class="academy-stat-mark">Tempos medidos</span></header>'+
- '<p>Últimas 30 medições por etapa, em ordem de execução. Tempos não registrados são omitidos.</p>'+
+ '<section class="academy-insight-card"><header><div><h2>Modos utilizados</h2></div></header>'+
+ '<div class="academy-mode-stats">'+modes.map(([id,label])=>'<div><span>'+label+'</span><div><i style="width:'+(100*modesCount[id]/maxMode).toFixed(0)+'%"></i></div><strong>'+modesCount[id]+'</strong></div>').join('')+'</div></section></div>'+
+ '<section class="academy-insight-card academy-stage-speed"><header><div><h2>Velocidade por etapa</h2></div><span class="academy-stat-mark">Tempos medidos</span></header>'+
+ '<p>Últimas 30 medições por etapa.</p>'+
  stageTimingChart(records)+'<div class="academy-training-legend"><span><i class="stage-f2l"></i>F2L</span><span><i class="stage-oll"></i>OLL</span><span><i class="stage-pll"></i>PLL</span></div></section>';
 }
 
 export function academyDashboard(records=[],xp=0,level=1){
  const s=academyActivityData(records),week=s.days.slice(-7).reduce((n,d)=>{const v=s.byDate.get(d.key);return n+(v?v.cases+v.solves+v.other:0)},0),total=s.cases.length+s.times.length;
- const metrics=[['🔥','Sequência',s.streak+' dias'],['◈','Atividades (7 dias)',String(week)],['◷','Melhor tempo',formatSeconds(s.best)],['↗','Média recente',formatSeconds(s.mean)]];
- return '<section class="academy-dashboard-intro"><div class="academy-overline">SEU RITMO · ACADEMIA CFOP</div><h1>Seu progresso, no seu tempo.</h1><p>Treine quando quiser. Sua sequência valoriza a constância, mas não cria casos pendentes obrigatórios.</p></section>'+
- '<div class="academy-dashboard-kpis">'+metrics.map(([icon,label,value])=>'<article class="academy-dashboard-kpi"><span aria-hidden="true">'+icon+'</span><small>'+label+'</small><strong>'+value+'</strong></article>').join('')+'</div>'+
- '<div class="academy-insight-grid"><section class="academy-insight-card academy-calendar-card"><header><div><span class="academy-overline">HÁBITO</span><h2>Calendário de treinos</h2></div><span class="academy-stat-mark">'+s.days.filter(d=>s.byDate.has(d.key)).length+' dias ativos</span></header>'+
+ const metrics=[['','Sequência',s.streak+' dias'],['◈','Atividades (7 dias)',String(week)],['◷','Melhor tempo',formatSeconds(s.best)],['↗','Média recente',formatSeconds(s.mean)]];
+ return '<h1 class="cfop-section-title">Evolução</h1>'+
+ '<div class="academy-dashboard-kpis">'+metrics.map(([icon,label,value])=>'<article class="academy-dashboard-kpi"> <small>'+label+'</small><strong>'+value+'</strong></article>').join('')+'</div>'+
+ '<div class="academy-insight-grid"><section class="academy-insight-card academy-calendar-card"><header><div><h2>Calendário de treinos</h2></div><span class="academy-stat-mark">'+s.days.filter(d=>s.byDate.has(d.key)).length+' dias ativos</span></header>'+
  '<p>Atividade registrada nos últimos 42 dias.</p><div class="academy-activity-calendar" role="img" aria-label="Calendário com os dias em que houve treinos">'+s.days.map(d=>{const v=s.byDate.get(d.key),n=v?v.cases+v.solves+v.other:0;return '<span class="academy-calendar-cell intensity-'+(n?Math.min(4,n<3?1:n<8?2:n<20?3:4):0)+'" title="'+d.key+': '+n+' atividades" aria-label="'+d.key+': '+n+' atividades"></span>'}).join('')+'</div><div class="academy-calendar-legend"><span>Menos</span>'+[0,1,2,3,4].map(n=>'<i class="intensity-'+n+'"></i>').join('')+'<span>Mais</span></div></section>'+
- '<section class="academy-insight-card"><header><div><span class="academy-overline">CONSISTÊNCIA</span><h2>Últimos 7 dias</h2></div></header><p>Casos registrados, tempos e outras atividades.</p>'+dailyBars(s)+'</section></div>'+
- '<section class="academy-insight-card academy-speed-card"><header><div><span class="academy-overline">DESEMPENHO</span><h2>Velocidade no 3×3</h2></div><a href="scramble.html?view=stats">Ver todos os tempos →</a></header><p>Curva das últimas '+s.speed.length+' resoluções cronometradas, sem valores simulados.</p>'+linePlot(s)+'<div class="academy-speed-stats"><span>Resoluções: <strong>'+s.times.length+'</strong></span><span>Variação (desvio-padrão): <strong>'+formatSeconds(s.deviation)+'</strong></span><span>Casos praticados: <strong>'+s.cases.length+'</strong></span></div></section>'+
- academyTrainingPanel(s.cases)+
- '<section class="academy-insight-card academy-goals-card"><div><span class="academy-overline">CONTINUE EVOLUINDO</span><h2>Seu próximo treino</h2><p>Escolha uma etapa sem perder sua liberdade de treino. Você não tem revisões acumuladas obrigatórias.</p></div><div class="academy-goal-actions"><a href="f2l.html">F2L</a><a href="oll.html">OLL</a><a href="pll.html">PLL</a><a href="cross.html">CROSS</a></div></section>'+
- '<p class="academy-privacy-note">Dados deste painel: '+total+' registros de casos ou tempos salvos neste dispositivo. Treinos por avanço de caso não comprovam a execução física. Dados da conta e deste navegador podem exigir sincronização para aparecer em outros dispositivos.</p>';
+ '<section class="academy-insight-card"><header><div><h2>Últimos 7 dias</h2></div></header>'+dailyBars(s)+'</section></div>'+
+ '<section class="academy-insight-card academy-speed-card"><header><div><h2>Velocidade no 3×3</h2></div></header><p>Últimas '+s.speed.length+' resoluções.</p>'+linePlot(s)+'<div class="academy-speed-stats"><span>Resoluções: <strong>'+s.times.length+'</strong></span><span>Variação (desvio-padrão): <strong>'+formatSeconds(s.deviation)+'</strong></span><span>Casos praticados: <strong>'+s.cases.length+'</strong></span></div></section>'+
+ '<details class="card cfop-group"><summary>Treinamento por etapa</summary><div class="cfop-group-body">'+academyTrainingPanel(s.cases)+'</div></details>'+
+ '<p class="academy-privacy-note">'+total+' registros · sincronização conforme a conexão.</p>';
 }

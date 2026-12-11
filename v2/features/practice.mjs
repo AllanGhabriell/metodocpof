@@ -52,7 +52,7 @@ function findEdge(st){
 export function drillsPage(){
  if(!scramble)generateScramble();const finger=mode==='fingertricks';
  const state=apply(solved(),scramble);
- return '<div class="eyebrow">Treinar / Habilidades</div><h1>Reconhecimento, lookahead e fingertricks</h1><p class="muted">Exercícios independentes dos casos de algoritmo ainda não verificados.</p>'+
+ return ' <h1>Reconhecimento, lookahead e fingertricks</h1>'+
  '<div class="studio-tabs"><button data-practice="lookahead" class="'+(!finger?'active':'')+'">Lookahead e reconhecimento</button><button data-practice="fingertricks" class="'+(finger?'active':'')+'">Fingertricks</button></div>'+
  '<section class="card practice-drill"><h2>'+(finger?'Fluidez dos movimentos':'Localização da aresta')+'</h2>'+
  (finger?'<p class="muted">Execute o gatilho abaixo cinco vezes, preservando precisão e fluidez de dedos.</p><p class="practice-sequence">R U R’ U’</p>':
@@ -64,7 +64,7 @@ export function drillsPage(){
 function encodeChallenge(obj){return 'CFS1.'+btoa(JSON.stringify(obj))}
 export function challengesPage(){
  const active=progressData().challenge;
- return '<div class="eyebrow">Treinos / Compartilhar</div><h1>Desafios entre amigos</h1><p class="muted">Compartilhe um código de scramble com tempo-alvo. Comparação manual; não há partidas online nem placar remoto.</p>'+
+ return '<h1>Desafios entre amigos</h1><p class="muted">Compartilhe um código de scramble com tempo-alvo. Comparação manual; não há partidas online nem placar remoto.</p>'+
  '<div class="studio-two"><section class="card"><h2>Criar desafio</h2><form class="studio-form" id="challenge-new"><label>Tempo-alvo (segundos)<input type="number" class="field" name="target" step=".01" min="5" max="600" value="60" required></label><button type="submit">Gerar desafio</button></form>'+
  (challenge?'<label class="cross-label" for="challenge-code">Código</label><textarea class="field challenge-code" id="challenge-code" rows="4" readonly>'+esc(challenge)+'</textarea><button type="button" data-practice="copy">Copiar código</button>':'')+
  '</section><section class="card"><h2>Receber desafio</h2><form id="challenge-open" class="studio-form"><label>Código recebido<textarea class="field" name="code" rows="4" required placeholder="CFS1..."></textarea></label><button type="submit">Abrir desafio</button></form>'+
