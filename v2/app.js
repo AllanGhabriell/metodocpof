@@ -5,7 +5,7 @@ import {cloudStatus,loadAccountExtras,startActivityTracking,recordActivity,isCon
 import {onlinePage,onlineInit,onlineLoad,onlineClick,onlineSubmit} from './cloud/online.mjs?v=20261030-55';
 import {crossPage,crossClick,crossChange} from './features/cross.mjs';
 import {awardActivity,progressDashboard,progressData,reloadProgress,saveFeatureData,planPage,profilePage,progressClick,progressSubmit,progressImport,checkReminder,progressSummary} from './features/progress.mjs?v=20261106-delete-fix-3';
-import {loadJourney,journeyEquip,journeyAnswers} from './features/journey.mjs?v=20261031-rpg-3';
+import {loadJourney,journeyEquip,journeyAnswers,journeySaveStatus} from './features/journey.mjs?v=20261031-rpg-3';
 import {saveAcademyGoals} from './features/academy-insights.mjs';
 import {identityState,loadIdentity,saveIdentity} from './cloud/identity.mjs?v=20261103-profile-2';
 import {openAvatarCrop,exportAvatarCrop,cancelAvatarCrop} from './features/avatar-crop.mjs';
@@ -252,8 +252,15 @@ function render(){
  const previous=root.querySelector('[data-cfop-page]');
  const samePage=previous?.dataset.cfopPage===page;
  const groupStates=new Map();
- if(samePage)for(const item of previous.querySelectorAll('details')){const key=item.querySelector(':scope > summary')?.textContent?.trim();if(key)groupStates.set(key,item.open)}
+ if(samePage)for(const item of previous.querySelectorAll('details')){const key=item.dataset.profileGroup||item.querySelector(':scope > summary')?.textContent?.trim();if(key)groupStates.set(key,item.open)}
  const listTop=samePage?previous.querySelector('.academy-achievement-collection')?.scrollTop:undefined;
+ const profileScroll=new Map();
+ const formDraft=new Map();
+ const profileOwner=cloudUser()?.id||'guest';
+ const sameProfile=samePage&&page==='profile'&&previous.dataset.profileOwner===profileOwner;
+ const oldForm=sameProfile?previous.querySelector('#journey-answers-form'):null;
+ if(oldForm?.dataset.dirty==='true')for(const el of oldForm.querySelectorAll('select[name]'))formDraft.set(el.name,el.value);
+ if(samePage&&page==='profile')for(const el of previous.querySelectorAll('[data-profile-scroll]'))profileScroll.set(el.dataset.profileScroll,el.scrollTop);
  const title=page==='drills'?'Habilidades':page==='challenges'?'Desafios':page==='profile'?'Meu perfil':page==='dashboard'?'Evolução':page==='learn'?'Aprender':page==='library'?'Biblioteca':page==='sim'?'Simulador':page==='admin-users'||page==='review'||page==='admin-base'||page==='admin-defaults'?'Administração':page==='plan'?'Planejamento':page==='stats'?'Estatísticas':'Ferramentas';
  const sectionsLabel={learn:'Aprendizado',dashboard:'Progresso',profile:'Meu espaço'};
  let pageMarkup='';
@@ -262,9 +269,10 @@ function render(){
   console.error('Não foi possível renderizar a seção '+page,err);
   pageMarkup='<section class="academy-view-error" role="alert"><span class="academy-error-symbol" aria-hidden="true">!</span><h1>Esta seção não abriu corretamente</h1><p>Tente novamente ou volte ao início.</p><div class="academy-load-actions"><button type="button" data-action="reload-view">Tentar novamente</button><a href="index.html" class="secondary">Voltar ao início</a></div></section>';
  }
- root.innerHTML='<div class="original-studio"><header class="original-studio-header"><a href="'+(['admin-users','review','admin-base','admin-defaults','admin-libraries'].includes(page)?'studio.html?page=profile&v=5.08':'index.html')+'" class="original-back" aria-label="Voltar">←</a><span class="studio-brand-mark">Academia <span class="studio-brand-letters"><i>C</i><i>F</i><i>O</i><i>P</i></span></span><div class="studio-page-identity"><strong>'+title+'</strong></div></header>'+
- '<main class="original-studio-content" data-cfop-page="'+escapeHtml(page)+'">'+pageMarkup+'<footer class="original-studio-footer">Academia CFOP · Desenvolvido por Allan Ghabriell</footer></main></div>'+cloudNoticeOverlay();
- if(samePage){for(const item of root.querySelectorAll('main details')){const key=item.querySelector(':scope > summary')?.textContent?.trim();if(groupStates.has(key))item.open=groupStates.get(key)}const collection=root.querySelector('.academy-achievement-collection');if(collection&&listTop!==undefined)collection.scrollTop=listTop}
+ root.innerHTML='<div class="original-studio"><header class="original-studio-header"><a href="'+(['admin-users','review','admin-base','admin-defaults','admin-libraries'].includes(page)?'studio.html?page=profile&v=5.09':'index.html')+'" class="original-back" aria-label="Voltar">←</a><span class="studio-brand-mark">Academia <span class="studio-brand-letters"><i>C</i><i>F</i><i>O</i><i>P</i></span></span><div class="studio-page-identity"><strong>'+title+'</strong></div></header>'+
+ '<main class="original-studio-content" data-cfop-page="'+escapeHtml(page)+'"'+(page==='profile'?' data-profile-owner="'+escapeHtml(profileOwner)+'"':'')+'>'+pageMarkup+'<footer class="original-studio-footer">Academia CFOP · Desenvolvido por Allan Ghabriell</footer></main></div>'+cloudNoticeOverlay();
+ if(samePage){for(const item of root.querySelectorAll('main details')){const key=item.dataset.profileGroup||item.querySelector(':scope > summary')?.textContent?.trim();if(groupStates.has(key))item.open=groupStates.get(key)}const collection=root.querySelector('.academy-achievement-collection');if(collection&&listTop!==undefined)collection.scrollTop=listTop;for(const el of root.querySelectorAll('[data-profile-scroll]'))if(profileScroll.has(el.dataset.profileScroll))el.scrollTop=profileScroll.get(el.dataset.profileScroll)}
+ if(formDraft.size){const form=root.querySelector('#journey-answers-form');if(form){for(const el of form.querySelectorAll('select[name]'))if(formDraft.has(el.name))el.value=formDraft.get(el.name);form.dataset.dirty='true'}}
  window.dispatchEvent(new Event('cfop:ready'));
  if(page==='review'&&caseDrafts[draftSelection])mountEditor(caseDrafts[draftSelection]);
 }
@@ -416,13 +424,14 @@ case'draftexport':downloadDrafts();break;case'draftimport':document.getElementBy
    saveIdentity({name}).then(()=>render()).catch(err=>{if(node)node.textContent=err.message});
    return;
   }
-  if(id==='journey-answers-form'){e.preventDefault();if(journeyAnswers(e.target))render();return}
+  if(id==='journey-answers-form'){e.preventDefault();if(journeyAnswers(e.target)){delete e.target.dataset.dirty;render()}return}
   if(id.startsWith('admin-')){e.preventDefault();adminSubmit(e.target).then(changed=>{if(changed)render()}).catch(err=>alert(err.message));return}if(id.startsWith('cloud-')||id.startsWith('online-')){e.preventDefault();if(id.startsWith('cloud-'))handleCloudForm(e.target,e.submitter);else onlineSubmit(e.target).then(()=>render());return}
  if(progressSubmit(e.target)||practiceSubmit(e.target)){e.preventDefault();markLocalChange();if(id==='studio-profile-form')cloudProfileRefresh().catch(()=>{});render();return}
  if(id!=='draftform')return;e.preventDefault();if(!isAdmin())return;const form=new FormData(e.target);const d=caseDrafts[draftSelection];try{const parseField=name=>{const value=String(form.get(name)||'').trim();return value?JSON.parse(value):null};const updated={...d,id:String(form.get('id')).trim(),name:String(form.get('name')||'').trim().slice(0,90),stage:String(form.get('stage')),algorithm:String(form.get('algorithm')).trim(),setup:String(form.get('setup')).trim(),diagram:parseField('diagram'),expectedState:parseField('expectedState'),updatedAt:Date.now(),review:{approved:false}};caseDrafts[draftSelection]=updated;persistDrafts();reviewMessage='Caso salvo. Confira os resultados antes de aprovar.';render()}catch(err){reviewMessage='Confira os campos JSON: '+err.message;document.getElementById('review-message').textContent=reviewMessage}});
 root.addEventListener('input',e=>{imageChanged(e.target)});
 root.addEventListener('change',async e=>{
- if(e.target.dataset.journeyEquip!==undefined){if(journeyEquip(e.target.dataset.journeyEquip,e.target.value,progressSummary().xp))render();return}
+ if(e.target.closest('#journey-answers-form'))e.target.closest('#journey-answers-form').dataset.dirty='true';
+ if(e.target.dataset.journeyEquip!==undefined){if(e.target.type==='radio'&&!e.target.checked)return;if(journeyEquip(e.target.dataset.journeyEquip,e.target.value,progressSummary().xp))render();return}
  if(e.target.id==='cfop-avatar-file'){
   const node=document.getElementById('cfop-identity-status');
   try{await openAvatarCrop(e.target.files?.[0]);if(node)node.textContent='Ajuste o enquadramento e confirme a foto.'}
@@ -469,6 +478,7 @@ let accountRenderPending=false;
 function scheduleAccountRender(){if(accountRenderPending)return;accountRenderPending=true;requestAnimationFrame(()=>{accountRenderPending=false;render()})}
 document.addEventListener('cfop:account-display-changed',()=>{if(['profile','dashboard'].includes(page))scheduleAccountRender()});
  document.addEventListener('cfop:journey-changed',()=>{if(['profile','dashboard'].includes(page))scheduleAccountRender()});
+ document.addEventListener('cfop:journey-save-status',()=>{if(page==='profile')for(const el of root.querySelectorAll('#journey-status,#journey-answers-status'))el.textContent=journeySaveStatus()});
  document.addEventListener('cpof:notices-changed',()=>render());
  document.addEventListener('cfop:local-change',markLocalChange);
 scramble=makeScramble();render();startActivityTracking();document.addEventListener('cpof:libraries-changed',()=>{if(['library','train','profile','admin-base','admin-defaults'].includes(page))render()});loadLibraries().catch(()=>{});

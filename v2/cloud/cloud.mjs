@@ -436,9 +436,9 @@ export async function acceptAuthRedirect(){
 }
 export function cloudPanel(){
  const status=cloudStatus();
- const technical=admin?'<details class="account-advanced"><summary>Configurações avançadas</summary><p class="muted">Projeto conectado: '+esc(conf?.url||'Não configurado')+'</p><p class="muted">Identificador da conta: <code>'+esc(status.user?.id||'')+'</code> <button type="button" class="secondary" data-cloud="copyid">Copiar</button></p><p class="muted">Sincronização: '+esc(phase)+(lastError?' · '+esc(lastError):'')+'</p></details>':'';
+
  return '<section class="card cloud-panel account-card"><div class="account-heading"><div class="account-heading-icon" aria-hidden="true">◉</div><div><h2>Minha conta</h2></div></div>'+
- (status.error?'<p class="notice" role="alert">Serviço de conta: '+esc(status.error)+'</p>':'')+
+ (status.error?'<p class="notice" role="alert">Não foi possível completar a sincronização. Tente novamente.</p>':'')+
  (status.authenticated&&accountRestriction.bannedAt?'<p class="notice" role="alert"><strong>Conta banida dos recursos online.</strong> '+esc(accountRestriction.bannedReason||'Procure a administração para mais informações.')+'</p>':status.authenticated&&accountRestriction.suspendedUntil&&new Date(accountRestriction.suspendedUntil)>new Date()?'<p class="notice" role="status"><strong>Recursos online suspensos até '+new Date(accountRestriction.suspendedUntil).toLocaleString('pt-BR')+'.</strong> '+esc(accountRestriction.suspensionReason||'')+'</p>':'')+
  (!status.configured?
  '<p class="muted" role="status">O serviço de contas está temporariamente indisponível. Tente atualizar a página.</p>':
@@ -450,5 +450,5 @@ export function cloudPanel(){
  (accountMessages.length?accountMessages.map(n=>'<article class="account-notice">'+noticeSenderMarkup(n)+'<p>'+esc(n.body)+'</p>'+
  '<small>'+new Date(n.created_at).toLocaleString('pt-BR')+' · '+(n.read_at?'Lida':'Pendente')+'</small>'+
  (!n.read_at?'<button type="button" class="secondary" data-cloud="read-notice" data-notice-id="'+esc(n.id)+'">Marcar como lida</button>':'')+'</article>').join(''):
- '<p class="muted">Nenhuma mensagem recebida.</p>')+'</div></details>':'')+(status.configured?technical:'')+'</section>';
+ '<p class="muted">Nenhuma mensagem recebida.</p>')+'</div></details>':'')+'</section>';
 }
