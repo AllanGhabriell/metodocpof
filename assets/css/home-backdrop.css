@@ -1,0 +1,5 @@
+/* The homepage is the visual source of truth. Shared viewport background; no trainer selectors. */
+:root{--cfop-home-background:radial-gradient(1100px 680px at 8% 8%,#18346a 0%,transparent 52%),radial-gradient(900px 520px at 92% 82%,#2c0f4b 0%,transparent 55%),linear-gradient(145deg,#05070f 0%,#0f1830 100%)}
+html:has(body.academy-home),body.academy-home{background:var(--cfop-home-background)}
+html.studio-page{background:var(--cfop-home-background)!important;background-attachment:fixed!important;background-size:auto!important}
+body.studio-page{background:var(--cfop-home-background)!important;background-attachment:fixed!important;background-size:auto!important}
