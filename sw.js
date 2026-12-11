@@ -1,6 +1,6 @@
 /* GitHub Pages app shell — network-first, version-aware resource fallback.
    Never reuse an old JS module under a different ?v= version. */
-const CACHE='cfop-studio-offline-20261210-v507';
+const CACHE='cfop-studio-offline-20261210-v508';
 const CORE=[
  './index.html','./studio.html','./f2l.html','./oll.html','./pll.html','./importer.html',
  './cross.html','./scramble.html',
@@ -12,8 +12,8 @@ const CORE=[
  './v2/features/cross-timer.mjs?v=20261031-4',
  './v2/features/cross-ideas.mjs?v=20261031-1',
  './v2/features/cross.mjs?v=20261031-guided-2',
- './v2/app.js?v=20261210-ui-v507',
- './assets/css/journey.css?v=20261031-1','./assets/css/cfop-consistency.css?v=5.07','./assets/css/timer-upgrade.css?v=20261210-cube-v507','./assets/js/scramble.js?v=20261210-cube-v507',
+ './v2/app.js?v=20261210-ui-v508',
+ './assets/css/journey.css?v=20261031-1','./assets/css/cfop-consistency.css?v=5.08','./assets/css/timer-upgrade.css?v=20261210-cube-v507','./assets/js/scramble.js?v=20261210-cube-v507',
  './v2/features/progression.mjs?v=20261031-rpg-2',
  './v2/features/journey.mjs?v=20261031-rpg-3',
  './v2/features/progress.mjs?v=20261106-delete-fix-3',
@@ -37,7 +37,9 @@ const CORE=[
  './assets/js/library-trainer.js?v=20261103-originaledit-1',
  './assets/js/importer.js?v=20261103-originaledit-2',
  './v2/data/case-catalog.mjs','./v2/data/algorithm-match.mjs','./v2/data/image-match.mjs','./v2/data/pdf-layout.mjs','./v2/cloud/libraries.mjs?v=20261103-originaledit-1',
- './v2/cursor-glow.js?v=20261030-31'
+ './v2/cursor-glow.js?v=20261030-31',
+ './assets/css/home-backdrop.css?v=5.08','./assets/js/release-refresh.js?v=5.08','./assets/js/version-badge.js?v=5.08',
+ './v2/features/library-reference.mjs?v=5.08','./v2/data/trainer-reference.mjs'
 ];
 const OPTIONAL=[
  './v2/cube/engine.mjs','./v2/cube/visual.mjs',
@@ -69,7 +71,7 @@ const OPTIONAL=[
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(async cache=>{
   // Offline installation should survive a temporary missing optional resource.
-  await Promise.allSettled([...CORE,...OPTIONAL].map(path=>cache.add(path)));
+  await Promise.allSettled([...CORE,...OPTIONAL].map(path=>cache.add(new Request(path,{cache:'reload'}))));
  }).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',event=>{
@@ -93,7 +95,7 @@ self.addEventListener('fetch',event=>{
    }
   }
   try{
-   const response=await fetch(req);
+   const response=await fetch(req,{cache:'no-cache'});
    if(response.ok&&response.type==='basic')cache.put(req,response.clone()).catch(()=>{});
    return response;
   }catch{

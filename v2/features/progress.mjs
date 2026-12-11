@@ -57,13 +57,11 @@ export function profilePage(){
  '<div class="academy-profile-person"><h1 class="journey-name-'+esc(rank.name)+'">'+esc(n)+'</h1><div class="journey-profile-title">'+esc(rank.title)+' · Nível '+rank.level+'</div><p>'+
  (id.userId?'':'Visitante · dados neste aparelho')+
  '</p></div></div>'+
- '<div class="academy-profile-numbers"><span><strong>'+activity.streak+'</strong> dias de sequência</span>'+
- '<span><strong>'+activity.cases.length+'</strong> casos registrados</span>'+
- '<span><strong>'+activity.times.length+'</strong> tempos salvos</span></div></section>'+
- journeyPanel(progressSummary().xp,data.records)+identityPanel()+
+ '</section>'+ 
+ journeyPanel(progressSummary().xp,data.records)+(id.userId?'<details class="card cfop-group"><summary>Nome e foto</summary><div class="cfop-group-body">'+identityPanel()+'</div></details>':'')+
  '<section class="card academy-profile-settings"><div class="academy-settings-head">'+
  '<h2>Dados</h2></div>'+
- '<details class="profile-fold"><summary><span><strong>Backup e dados</strong><small>Exportar ou recuperar seu progresso local</small></span>'+
+ '<details class="profile-fold"><summary><span><strong>Backup e dados</strong></span>'+
  '<span aria-hidden="true">⌄</span></summary><div class="profile-fold-content">'+
  '<p class="muted">Visitantes dependem deste navegador; contas conectadas podem sincronizar seus dados. Um backup JSON é recomendado antes de trocar de aparelho.</p>'+
  '<div class="studio-actions"><button data-progress="backup">Exportar dados</button>'+
