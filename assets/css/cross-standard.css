@@ -1,0 +1,53 @@
+/* 5.13: Cross adopts the existing timer surface and compact controls. */
+body[data-set="cross"]{background:var(--cfop-home-background)!important;background-attachment:fixed!important;min-height:100dvh;padding:0;box-sizing:border-box}
+body[data-set="cross"] .cross-standard-header{position:relative;z-index:10;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:10px;width:min(1050px,calc(100% - 24px));margin:8px auto 0;padding:10px 12px;border:1px solid #91b8ff40;border-radius:18px;background:#0b1b34;box-sizing:border-box;text-align:center}
+.cross-standard-header strong{display:grid;gap:3px;min-width:0;font-size:20px;line-height:1.2;color:#eef8ff}.cross-standard-header small{font-size:12px;color:#b6c9df;font-weight:500}
+.cross-standard-header .cross-icon-btn{display:grid;place-items:center;width:46px;height:46px;box-sizing:border-box;margin:0;padding:0;border:1px solid #638bb870;border-radius:12px;background:#10233c;color:#e8f6ff;cursor:pointer;text-decoration:none}
+.cross-standard-header [hidden]{visibility:hidden;display:block!important;pointer-events:none}
+body[data-set="cross"] .cross-original-main{width:min(1050px,calc(100% - 24px));margin:12px auto 26px;box-sizing:border-box}
+body[data-set="cross"] .cross-original-main *,body[data-set="cross"] .cross-standard-header *{box-sizing:border-box}
+body[data-set="cross"] .cross-original-main [hidden]{display:none!important}
+body[data-set="cross"] .cross-lab-top{justify-content:flex-end;margin:0 0 10px;padding:0}
+body[data-set="cross"] .cross-standard-title{font-size:clamp(19px,3vw,25px);line-height:1.2;margin:0}
+body[data-set="cross"] .cross-lab-timer{gap:10px;min-width:0}
+body[data-set="cross"] .cross-lab-levels{gap:6px}
+body[data-set="cross"] .cross-lab-levels button{min-height:64px;padding:7px 4px;gap:3px;border-radius:12px;min-width:0}
+body[data-set="cross"] .cross-lab-levels strong{font-size:22px}
+body[data-set="cross"] .cross-lab-levels span{font-size:10px;line-height:1.25;overflow-wrap:normal}
+body[data-set="cross"] .cross-lab-tabs{padding:4px;background:#091a2d;border:0;border-radius:12px;gap:4px}
+body[data-set="cross"] .cross-lab-tabs button{min-height:43px;min-width:0;padding:6px 4px;border-radius:8px;border:1px solid transparent;white-space:nowrap;font-size:13px}
+body[data-set="cross"] .cross-lab-tabs button[aria-selected=true]{background:#244f75;border-color:#78b9df66}
+body[data-set="cross"] .cross-lab-clock-section{min-height:clamp(210px,32dvh,390px);border:0;background:transparent;box-shadow:none;padding:12px 4px}
+body[data-set="cross"] .cross-lab-clock strong{font-family:system-ui,sans-serif;font-weight:400;font-size:clamp(60px,15vw,108px)}
+body[data-set="cross"] .cross-lab-scramble{padding:8px 0;border:0;background:transparent}
+body[data-set="cross"] .cross-lab-scramble p{text-align:center;margin:6px 0;font-size:clamp(13px,3.5vw,18px)}
+body[data-set="cross"] .cross-lab-snapshot{gap:6px}
+body[data-set="cross"] .cross-lab-snapshot>div{padding:8px;min-width:0}
+body[data-set="cross"] .cross-lab-notice:empty{display:none}
+body[data-set="cross"] .cross-standard-cube{display:grid;justify-items:center;gap:6px;min-width:0}
+body[data-set="cross"] .cross-preview-button{display:grid;place-items:center;padding:0;width:min(100%,300px);min-height:150px;border:0;background:transparent;box-shadow:none;cursor:zoom-in}
+body[data-set="cross"] .cross-standard-cube.expanded .cross-preview-button{min-height:260px;cursor:zoom-out}
+body[data-set="cross"] .cross-preview-button .cube3d-stage{display:grid;place-items:center;min-height:150px;width:100%;perspective:800px;overflow:visible}
+body[data-set="cross"] .cross-standard-cube.expanded .cube3d-stage{min-height:260px}
+body[data-set="cross"] .cross-cube-area{border:0;background:transparent}
+body[data-set="cross"] .cross-preview-button:hover{background:transparent}
+body[data-set="cross"] .cross-lab-data{padding:12px;gap:10px;min-width:0}
+body[data-set="cross"] .cross-lab-data h2{font-size:18px}
+body[data-set="cross"] .cross-lab-data .timer-history-root{margin:0}
+body[data-set="cross"] .cross-lab-ideas-disclosure{margin-top:14px}
+body[data-set="cross"] .cross-lab-ideas-disclosure>summary{padding:12px 14px;justify-content:space-between}
+body[data-set="cross"] .cross-lab-ideas-disclosure>summary>span:first-child{font-size:15px}
+body[data-set="cross"] .cross-lab-settings{grid-template-columns:1fr 1fr;padding-top:14px;gap:12px;margin-bottom:14px}
+body[data-set="cross"] .cross-lab-settings label{display:grid;grid-template-columns:1fr;min-width:0;gap:5px}
+body[data-set="cross"] .cross-lab-settings .cross-lab-gold-pref{display:flex;align-items:center;grid-column:1/-1;gap:9px}
+body[data-set="cross"] .cross-lab-gold-pref input{appearance:none;width:20px;height:20px;flex:none;border:1px solid #8bbddd;border-radius:5px;background:#10233c}
+body[data-set="cross"] .cross-lab-gold-pref input:checked{background:#72bfe2;box-shadow:inset 0 0 0 4px #15334e}
+body[data-set="cross"] .cross-lab-settings select{width:100%;min-width:0}
+body[data-set="cross"] .cross-standard-header button:focus-visible,body[data-set="cross"] .cross-lab-gold-pref input:focus-visible{outline:2px solid #8be5f3;outline-offset:2px}
+@media(max-width:420px){body[data-set="cross"] .cross-lab-levels{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-set="cross"] .cross-lab-levels button{min-height:50px;display:flex;justify-content:center;align-items:center;gap:8px}body[data-set="cross"] .cross-lab-snapshot{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-set="cross"] .cross-lab-clock-section{min-height:220px}}
+
+body[data-set="cross"] .cross-standard-cube .cross-preview-button{margin:0;min-height:150px}
+body[data-set="cross"] .cross-standard-cube.expanded .cross-preview-button{min-height:260px}
+body[data-set="cross"] .cross-standard-cube .cross-lab-net{width:min(95%,180px)}
+body[data-set="cross"] .cross-standard-cube.expanded .cross-lab-net{width:min(95%,290px)}
+body[data-set="cross"] .cross-lab-settings label{min-width:0;overflow-wrap:anywhere}

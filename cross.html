@@ -11,27 +11,33 @@
 <link rel="stylesheet" href="assets/css/academy.css?v=20261030-1">
 <link rel="stylesheet" href="assets/css/cross-v2.css?v=20261030-20">
 <link rel="stylesheet" href="assets/css/cross-lab.css?v=20261031-1">
-<link rel="stylesheet" href="assets/css/timer-upgrade.css?v=20261031-1">
+<link rel="stylesheet" href="assets/css/timer-upgrade.css?v=5.13">
+<link rel="stylesheet" href="assets/css/home-backdrop.css?v=5.10">
+<link rel="stylesheet" href="assets/css/cross-standard.css?v=5.13">
 <link rel="icon" type="image/svg+xml" sizes="any" href="assets/icons/academia-cfop.svg?v=20261031-1">
 <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body data-set="cross">
-<header class="topbar"><a href="index.html" class="icon-btn" aria-label="Voltar à página inicial">✕</a><span class="cross-top-label">CROSS · TIMER</span><a href="studio.html?page=profile" class="icon-btn cross-account" aria-label="Conta e perfil">☰</a></header>
+<header class="cross-standard-header"><a href="index.html" class="cross-icon-btn" aria-label="Voltar à página inicial"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></a><strong>Cross<small id="cross-header-subtitle">Treinamento</small></strong><button id="cross-menu-toggle" class="cross-icon-btn" type="button" aria-label="Configurações do Cross" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></header>
 <main class="cross-original-main" id="cross-root"><p>Carregando Cross Timer…</p></main>
 <script type="module">
-import {crossPage,crossClick,crossChange} from './v2/features/cross.mjs?v=20261031-guided-2';
-import {crossTimerPage,crossTimerAction,crossTimerChange,crossTimerBind,crossTimerBusy,crossTimerSuspend,crossTimerSetLevel} from './v2/features/cross-timer.mjs?v=20261031-4';
+import {crossPage,crossClick,crossChange} from './v2/features/cross.mjs?v=5.13';
+import {crossTimerPage,crossTimerAction,crossTimerChange,crossTimerBind,crossTimerBusy,crossTimerSuspend,crossTimerSetLevel} from './v2/features/cross-timer.mjs?v=5.13';
 import {crossIdeasPage,crossIdeasAction} from './v2/features/cross-ideas.mjs?v=20261031-1';
 const root=document.getElementById('cross-root');
-let section='timer',ideasOpen=false;
+let section='timer',ideasOpen=false,simOptionsOpen=false;
 function render(){
+ const menuWasOpen=!!root.querySelector('#cross-settings-dialog[open]');
+ document.getElementById('cross-menu-toggle').hidden=section!=='timer';
+ document.getElementById('cross-header-subtitle').textContent=section==='timer'?'Treinamento':'Simulador';
  const heading=section==='timer'?
- '<div class="cross-lab-top"><div><span class="cross-kicker">ACADEMIA CFOP</span><strong>Cross · treinamento especializado</strong></div><button type="button" class="cross-lab-sim-link" data-cross-section="simulator">◇ Simulador guiado</button></div>':
+ '<div class="cross-lab-top"><button type="button" class="cross-lab-sim-link" data-cross-section="simulator">Simulador guiado</button></div>':
  '<div class="cross-lab-top"><button type="button" class="cross-lab-back" data-cross-section="timer">← Voltar ao timer</button><span>Simulação e aprendizado</span></div>';
  root.innerHTML=heading+(section==='timer'?
-  crossTimerPage()+'<details id="cross-ideas-disclosure" class="cross-lab-ideas-disclosure" '+(ideasOpen?'open':'')+'><summary><span>✦ Ideias de treino</span><small>Básico · Intermediário · Avançado</small><span aria-hidden="true" class="cross-lab-chevron">⌄</span></summary>'+crossIdeasPage()+'</details>':
+  crossTimerPage()+'<details id="cross-ideas-disclosure" class="cross-lab-ideas-disclosure" '+(ideasOpen?'open':'')+'><summary><span>Ideias de treino</span><span aria-hidden="true" class="cross-lab-chevron">⌄</span></summary>'+crossIdeasPage()+'</details>':
   crossPage());
- if(section==='timer')crossTimerBind(render);
+ if(section==='timer'){crossTimerBind(render);if(menuWasOpen)root.querySelector('#cross-settings-dialog')?.showModal()}
+ else {const options=root.querySelector('.cross-options');if(options)options.open=simOptionsOpen}
 }
 function award(type,xp){
  try{
@@ -43,12 +49,14 @@ function award(type,xp){
   localStorage.setItem(key,JSON.stringify(state));
  }catch{}
 }
+document.getElementById('cross-menu-toggle').addEventListener('click',()=>{root.querySelector('#cross-settings-dialog')?.showModal()});
 root.addEventListener('click',e=>{
  // Toda a região central do relógio é acionável, não apenas os números.
  if(section==='timer'&&e.target.closest('.cross-lab-clock-section')&&!e.target.closest('button,a,input,select,textarea')){
   if(crossTimerAction({dataset:{crossTimer:'clock'}}))render();return;
  }
  const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-cross-close-menu')){root.querySelector('#cross-settings-dialog')?.close();return}
  if(b.dataset.crossSection){
   const next=b.dataset.crossSection;if(next===section)return;
   if(section==='timer'&&crossTimerBusy()&&!confirm('Abandonar a tentativa atual? O tempo não será salvo.'))return;
@@ -69,9 +77,9 @@ root.addEventListener('change',e=>{
  if(section==='timer'){if(crossTimerChange(e.target))render()}
  else if(crossChange(e.target))render();
 });
-root.addEventListener('toggle',e=>{if(e.target.id==='cross-ideas-disclosure')ideasOpen=e.target.open},true);
+root.addEventListener('toggle',e=>{if(e.target.id==='cross-ideas-disclosure')ideasOpen=e.target.open;if(e.target.classList?.contains('cross-options'))simOptionsOpen=e.target.open},true);
 document.addEventListener('keydown',e=>{
- if(section!=='timer'||e.code!=='Space'||e.repeat||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(root.querySelector('dialog[open]')||section!=='timer'||e.code!=='Space'||e.repeat||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
  if(['INPUT','SELECT','TEXTAREA','BUTTON','A','SUMMARY'].includes(document.activeElement?.tagName))return;
  e.preventDefault();if(crossTimerAction({dataset:{crossTimer:'clock'}}))render();
 });
@@ -79,6 +87,6 @@ render();
 </script>
 <script src="v2/cursor-glow.js?v=5.10" defer></script>
 <script type="module" src="assets/js/notice-banner.js?v=20261031-admin-notify-1"></script>
-  <script defer src="assets/js/version-badge.js?v=5.12"></script>
+  <script defer src="assets/js/version-badge.js?v=5.13"></script>
 </body>
 </html>
