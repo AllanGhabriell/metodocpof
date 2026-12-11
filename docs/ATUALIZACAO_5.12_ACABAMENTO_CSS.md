@@ -10,3 +10,5 @@ Regras gerais excluem controles especiais; interruptor dimensionado por variáve
 Testes automatizados de regressão verificam os contratos CSS, hierarquia DOM, estados acessíveis e URLs. Não substituem validação visual autenticada em dispositivos reais.
 
 A suíte inclui verificação geométrica em Chromium/Chrome quando instalado, usando folhas de estilo na ordem real e casos de teste sem autenticação: perfis e menus em larguras de 320–1280 px. Não consulta nem altera dados reais.
+
+Primeira execução em Chromium identificou que o painel desktop podia extrapolar a viewport. A altura máxima foi recalculada com o deslocamento superior real; a suíte é executada novamente antes da integração.

@@ -49,6 +49,6 @@ test('Chromium measures control geometry and overlay stacking at desktop and mob
   const output=execFileSync(browser,['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--allow-file-access-from-files','--disable-background-networking','--user-data-dir='+join(tmp,'chrome'),'--virtual-time-budget=8000','--dump-dom',pathToFileURL(file).href],{encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024,stdio:['ignore','pipe','ignore']});
   const encoded=output.match(/data-results="([^"]*)"/)?.[1];assert.ok(encoded,'Chrome não retornou medições');
   const results=JSON.parse(encoded.replaceAll('&quot;','"').replaceAll('&amp;','&'));
-  assert.equal(results.length,specs.length,JSON.stringify(results));for(const result of results)assert.deepEqual(result.errors,[],JSON.stringify(result));
+  assert.equal(results.length,specs.length,JSON.stringify(results));assert.deepEqual(results.filter(result=>result.errors.length),[],JSON.stringify(results));
  }finally{delete globalThis.localStorage;rmSync(tmp,{recursive:true,force:true})}
 });

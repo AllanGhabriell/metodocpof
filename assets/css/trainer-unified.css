@@ -1004,3 +1004,5 @@ body[data-set] > #menu-panel .line-setting > :first-child{min-width:0;overflow-w
 body[data-set] > #menu-panel .switch{flex:0 0 46px}
 body[data-set] > #menu-panel .settings-card :is(.btn,button:not(.switch)){display:inline-flex;align-items:center;justify-content:center;text-align:center}
 @media(max-width:760px){body[data-set] > #menu-panel{top:max(12px,env(safe-area-inset-top,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));left:12px;right:12px;width:auto;max-width:none;max-height:none}}
+
+@media(min-width:761px){body[data-set] > #menu-panel{--cfop-menu-top:clamp(78px,12vh,125px);top:var(--cfop-menu-top);bottom:auto;max-height:calc(100dvh - var(--cfop-menu-top) - 12px);max-width:calc(100vw - 20px)}}
