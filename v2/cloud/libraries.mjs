@@ -235,7 +235,8 @@ async function refreshPublicDirectory(){
   throw Error(publicCatalogError);
  }
 }
-export async function loadLibraries(){
+export async function loadLibraries({stage:trainingStage=null,permissionsReady=null}={}){
+ const scoped=STAGES.includes(trainingStage);
  if(!isConfigured()){lastError='Bibliotecas offline';notify();return libraries}
  // A escolha do fundador é independente da consulta às bibliotecas públicas.
  // Mesmo se a lista pública falhar, a base original de F2L/PLL ainda poderá
@@ -243,6 +244,8 @@ export async function loadLibraries(){
  const defaultsReady=loadStageDefaults();
  const publicReady=refreshPublicDirectory().then(value=>({value}),error=>({error}));
  await defaultsReady;
+ // Permission checks and the public directory are already running in parallel.
+ if(permissionsReady)await permissionsReady;
  let publicList=null;
  try{
   const result=await publicReady;if(result.error)throw result.error;publicList=result.value;
@@ -250,7 +253,8 @@ export async function loadLibraries(){
   lastError='Bibliotecas públicas indisponíveis: '+e.message;
  }
  if(publicList){
-  if(isOriginalOwner()){
+  // The trainer lists public libraries only; draft metadata is for Studio.
+  if(isOriginalOwner()&&!scoped){
    try{
     const adminList=await cloudTable('cfop_libraries',{
      query:'select=id,title,description,is_public,created_at,updated_at&order=updated_at.desc&limit=100'
@@ -270,26 +274,35 @@ export async function loadLibraries(){
   libraries=read(META,[]).filter(l=>l.is_public);
  }
  const requests=new Set(),tasks=[];
- for(const stage of STAGES){
+ for(const stage of (scoped?[trainingStage]:STAGES)){
   const id=selectedLibrary(stage);
   if(id===ORIGINAL){
    tasks.push(isOriginalOwner()?loadOriginalBase():loadPublicOriginal(stage));
   }else if(id!==DEFAULT)requests.add(id);
  }
- for(const id of requests)tasks.push(loadLibraryCases(id,!publicList));
+ for(const id of requests)tasks.push(loadLibraryCases(id,!publicList,{fast:scoped}));
  await Promise.allSettled(tasks);
  notify();
  return libraries;
 }
-export async function loadLibraryCases(id,offlineOnly=false){
+export async function loadLibraryCases(id,offlineOnly=false,{fast=false}={}){
  if(id===DEFAULT||id===ORIGINAL){notify();return []}
+ const online=!offlineOnly&&isConfigured();
+ const request=()=>cloudTable('cfop_library_cases',{query:'select=library_id,case_id,algorithm,setup,orientation,image_data,status,source_page,updated_at&library_id=eq.'+encodeURIComponent(id)+'&status=eq.approved&limit=150',anon:true});
+ // Start the network and offline read together; never let a late cache
+ // overwrite a confirmed server response.
+ const pending=fast&&online?request().then(value=>({value}),error=>({error})):null;
  const stored=await cached(id);
  if(stored){rowsByLibrary.set(id,stored);notify()}
- if(offlineOnly||!isConfigured())return rowsByLibrary.get(id)||[];
+ if(!online)return rowsByLibrary.get(id)||[];
  try{
-  const latest=await cloudTable('cfop_library_cases',{query:'select=library_id,case_id,algorithm,setup,orientation,image_data,status,source_page,updated_at&library_id=eq.'+encodeURIComponent(id)+'&status=eq.approved&limit=150',anon:true});
+  let latest;
+  if(pending){const result=await pending;if(result.error)throw result.error;latest=result.value}
+  else latest=await request();
   if(!Array.isArray(latest))throw Error('Resposta inválida');
-  rows=latest;rowsByLibrary.set(id,latest);await cached(id,latest);
+  rows=latest;rowsByLibrary.set(id,latest);
+  const persistence=cached(id,latest);
+  if(!fast)await persistence;
   lastError='';lastSync=new Date().toISOString();notify();
  }catch(e){lastError='Usando versão offline: '+e.message;notify()}
  return rowsByLibrary.get(id)||[];

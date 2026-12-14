@@ -21,7 +21,7 @@ test('public libraries query is anonymous even when the visitor has a non-admin 
  assert.match(libraries,/if\(!loaded\.some\(r=>r\.status==='approved'/);
 });
 test('the trainer waits for published libraries, shows all publicly listed options with case counts',()=>{
- assert.match(bridge,/window\.CPOFLibrary\.ready=loadLibraries\(\)/);
+ assert.match(bridge,/window\.CPOFLibrary\.ready=loadLibraries\(\{/);
  assert.match(bridge,/publicCasesInStage\(library\.id,stage\)/);
  assert.match(bridge,/option\.textContent=library\.title/);
  assert.match(bridge,/sem casos /);

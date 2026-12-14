@@ -1,7 +1,7 @@
 import {icon} from './admin-icons.js?v=5.11';
 /* Editor contextual do caso em treino. Exige autorização no servidor para gravar. */
 import {checkAdmin,isAdmin,cloudUser,cloudTable} from '../../v2/cloud/cloud.mjs?v=20261031-58';
-import {selectedLibrary,selectedLibraryName,loadLibraryCases,loadOriginalBase,originalEditorCases,originalBaseInfo,saveLibraryCase,publishApprovedLibrary,saveOriginalDraftsBatch,publishOriginalOverrides,verifyOriginalCases,isOriginalOwner} from '../../v2/cloud/libraries.mjs?v=20261103-originaledit-1';
+import {selectedLibrary,selectedLibraryName,loadLibraryCases,loadOriginalBase,originalEditorCases,originalBaseInfo,saveLibraryCase,publishApprovedLibrary,saveOriginalDraftsBatch,publishOriginalOverrides,verifyOriginalCases,isOriginalOwner} from '../../v2/cloud/libraries.mjs?v=5.15';
 import {trainerCaseToCatalog} from '../../v2/data/case-catalog.mjs';
 import {openImageEditor} from './importer-editor.js?v=5.11';
 
@@ -27,7 +27,7 @@ document.addEventListener('cpof:trainer-current-case',e=>{
  currentCase=e.detail.caseId||null;finished=Boolean(e.detail.completed);updatePencil();
 });
 document.addEventListener('cpof:libraries-changed',updatePencil);
-checkAdmin().then(updatePencil).catch(()=>{pencil.hidden=true});
+(window.CPOFLibrary?.adminReady||checkAdmin()).then(updatePencil).catch(()=>{pencil.hidden=true});
 
 function imageToWebp(source){
  return new Promise((resolve,reject)=>{

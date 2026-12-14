@@ -47,26 +47,44 @@ test('removed case replaced by eligible case; completed session remains closed',
  h.finish();h.setAllowed(['4']);h.notify();
  assert.deepEqual(h.get(),{currentCase:'3',selections:2,renders:2});
 });
-test('first selection awaits full readiness including founder data',async()=>{
- const start=bridge.indexOf('const adminReady=checkAdmin()');
+test('first selection waits for only the active stage and founder permissions when needed',async()=>{
+ const start=bridge.indexOf('const founderCandidate=');
  const end=bridge.indexOf("document.addEventListener('DOMContentLoaded'",start);
  assert.ok(start>=0&&end>start);
- let resolveAdmin,resolveOriginal,loads=0;
- const admin=new Promise(r=>resolveAdmin=r),original=new Promise(r=>resolveOriginal=r);
- const window={CPOFLibrary:{}};
- new Function('window','checkAdmin','loadLibraries','isOriginalOwner','loadOriginalBase','console',
-   bridge.slice(start,end))(window,()=>admin,async()=>++loads,()=>true,()=>original,{warn(){}});
- let ready=false;const pending=window.CPOFLibrary.ready.then(()=>{ready=true});
- await Promise.resolve();await Promise.resolve();
- assert.equal(ready,false);resolveAdmin();await Promise.resolve();await Promise.resolve();
- assert.equal(ready,false);resolveOriginal();await pending;
- assert.equal(loads,2);assert.equal(ready,true);
+ for(const founder of [false,true]){
+  let resolveAdmin,loads=0,scope;
+  const admin=new Promise(r=>resolveAdmin=r),window={CPOFLibrary:{}};
+  const document={body:{dataset:{set:'f2l'}}};
+  new Function('window','document','cloudUser','checkAdmin','loadLibraries','console',
+   bridge.slice(start,end))(window,document,()=>({email:founder?'coelhodatoca124@gmail.com':'visitor@example.com'}),
+   ()=>admin,async opts=>{loads++;scope=opts.stage;if(opts.permissionsReady)await opts.permissionsReady;return []},{warn(){}});
+  let ready=false;const pending=window.CPOFLibrary.ready.then(()=>{ready=true});
+  for(let i=0;i<5;i++)await Promise.resolve();
+  assert.equal(ready,!founder);assert.equal(loads,1);assert.equal(scope,'f2l');
+  resolveAdmin();await pending;assert.equal(ready,true);
+ }
  const init=trainer.slice(trainer.lastIndexOf('(async function init()'));
  assert.ok(init.indexOf('await window.CPOFLibrary.ready')<init.indexOf('first = pickNextCase()'));
  assert.ok(init.indexOf('first = pickNextCase()')<init.indexOf('trainerInitialized = true'));
  for(const stage of ['f2l','oll','pll']){
   const html=read('../../'+stage+'.html');
-  assert.match(html,/secao\.js\?v=5\.14/);
-  assert.match(html,/library-trainer\.js\?v=5\.14/);
+  assert.match(html,/secao\.js\?v=5\.15/);
+  assert.match(html,/library-trainer\.js\?v=5\.15/);
+  assert.match(html,/<div id="trainer-image-loading" class="trainer-image-loading" role="status">/);
  }
+});
+test('scoped library load does not await other stages or draft metadata',()=>{
+ const lib=read('../cloud/libraries.mjs');
+ assert.match(lib,/scoped\?\[trainingStage\]:STAGES/);
+ assert.match(lib,/isOriginalOwner\(\)&&!scoped/);
+ assert.match(lib,/loadLibraryCases\(id,!publicList,\{fast:scoped\}\)/);
+ assert.match(lib,/const pending=fast&&online\?request\(\)/);
+ assert.match(lib,/if\(!fast\)await persistence/);
+});
+test('visible loading begins immediately and priority jobs bypass speculative queue',()=>{
+ assert.match(trainer,/loadingIndicator\.hidden = false;\s*imgEl\.hidden = true;/);
+ assert.doesNotMatch(trainer,/imageLoadingTimer/);
+ assert.match(trainer,/imageQueue\.findIndex\(job=>job\.src===src\)/);
+ assert.match(trainer,/!imageQueue\[0\]\.priority && activeImageLoads >= IMAGE_CONCURRENCY-1/);
+ assert.match(trainer,/!pendingImageSources\.has\(key\)/);
 });

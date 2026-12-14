@@ -1,4 +1,4 @@
-import {loadLibraries,libraryList,selectedLibrary,chooseLibrary,libraryCase,selectedLibraryName,libraryError,selectedVariants,isOriginalOwner,originalBaseInfo,loadOriginalBase,defaultForStage,publicCasesInStage,publicLibraryStatus} from '../../v2/cloud/libraries.mjs?v=20261103-originaledit-1';
+import {loadLibraries,libraryList,selectedLibrary,chooseLibrary,libraryCase,selectedLibraryName,libraryError,selectedVariants,isOriginalOwner,originalBaseInfo,loadOriginalBase,defaultForStage,publicCasesInStage,publicLibraryStatus} from '../../v2/cloud/libraries.mjs?v=5.15';
 import {CASE_BY_ID,LIMITS,trainerCaseToCatalog} from '../../v2/data/case-catalog.mjs';
 import {checkAdmin,isAdmin,cloudUser} from '../../v2/cloud/cloud.mjs?v=20261031-58';
 
@@ -124,26 +124,21 @@ function mountAdminPublishShortcut(){
 }
 // Inicia antes da montagem da interface para impedir o primeiro frame com
 // PNG original em uma biblioteca personalizada ou não publicada.
-// Compartilhar a instância de autenticação com libraries.mjs e aguardar
-// também a leitura complementar do fundador antes de sortear o primeiro caso.
+// Uma única leitura da etapa aberta. Somente a conta que pode usar a
+// base privada precisa aguardar a autorização; o banco continua validando RLS.
+const founderCandidate=cloudUser()?.email?.toLowerCase()==='coelhodatoca124@gmail.com';
 const adminReady=checkAdmin().catch(err=>{
  console.warn('Permissões da biblioteca indisponíveis:',err);
 });
-window.CPOFLibrary.ready=loadLibraries().catch(err=>{
- console.warn('Biblioteca pública indisponível:',err);
- return [];
-}).then(async result=>{
- await adminReady;
- if(isOriginalOwner()){
-  await loadOriginalBase();
-  return loadLibraries();
- }
- return result;
+window.CPOFLibrary.adminReady=adminReady;
+window.CPOFLibrary.ready=loadLibraries({
+ stage:document.body.dataset.set,
+ permissionsReady:founderCandidate?adminReady:null
 }).catch(err=>{
  console.warn('Sincronização da biblioteca indisponível:',err);
  return [];
 });
 document.addEventListener('DOMContentLoaded',()=>{
  mount();
- window.CPOFLibrary.ready.then(mountAdminPublishShortcut).catch(()=>{});
+ Promise.all([adminReady,window.CPOFLibrary.ready]).then(mountAdminPublishShortcut).catch(()=>{});
 });

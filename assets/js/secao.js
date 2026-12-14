@@ -1053,28 +1053,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // O sorteio e suas consequências continuam exclusivamente em pickNextCase().
   const imageCache = new Map();
   const imageQueue = [];
-  const IMAGE_RESERVE = 5;
+  const IMAGE_RESERVE = 3;
   const IMAGE_CONCURRENCY = 2;
   let activeImageLoads = 0;
   let imageRenderVersion = 0;
-  let imageLoadingTimer = null;
-  const loadingIndicator = document.createElement('div');
-  loadingIndicator.className = 'trainer-image-loading';
-  loadingIndicator.setAttribute('role', 'status');
-  loadingIndicator.setAttribute('aria-label', 'Carregando imagem do caso');
-  loadingIndicator.hidden = true;
-  loadingIndicator.innerHTML = '<span class="trainer-image-spinner" aria-hidden="true"></span><span>Carregando caso…</span>';
-  imgWrap?.appendChild(loadingIndicator);
-  const loadingStyle = document.createElement('style');
-  loadingStyle.textContent = `
-    body[data-set] .img-wrap{position:relative}
-    body[data-set] .trainer-image-loading[hidden]{display:none!important}
-    body[data-set] .trainer-image-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:3;color:#cde8ff;font:600 12px system-ui,sans-serif;pointer-events:none;background:radial-gradient(ellipse at center,#17345a,#0a1c34)}
-    body[data-set] .trainer-image-spinner{width:29px;height:29px;border:3px solid #87c9f044;border-top-color:#9cdefb;border-radius:50%;animation:trainer-image-spin .65s linear infinite}
-    @keyframes trainer-image-spin{to{transform:rotate(360deg)}}
-    @media(prefers-reduced-motion:reduce){body[data-set] .trainer-image-spinner{animation-duration:1.5s}}
-  `;
-  document.head.appendChild(loadingStyle);
+  const pendingImageSources = new Set();
+  const loadingIndicator = document.getElementById('trainer-image-loading');
   function imageSource(id) {
     const variant = window.CPOFLibrary?.get(pageSet, id);
     return variant
@@ -1083,8 +1067,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function pumpImageQueue() {
     while (activeImageLoads < IMAGE_CONCURRENCY && imageQueue.length) {
+      // Leave one slot free for a case explicitly requested by the user.
+      if (!imageQueue[0].priority && activeImageLoads >= IMAGE_CONCURRENCY-1) return;
       const job = imageQueue.shift();
-      if (!job || !imageCache.has(job.src)) continue;
+      if (!job) continue;
       activeImageLoads++;
       const image = new Image();
       image.onload = async () => {
@@ -1092,20 +1078,27 @@ document.addEventListener('DOMContentLoaded', () => {
           if (typeof image.decode === 'function') await image.decode();
           job.resolve(job.src);
         } catch (error) { job.reject(error); }
-        finally { activeImageLoads--; pumpImageQueue(); }
+        finally { pendingImageSources.delete(job.src); activeImageLoads--; pumpImageQueue(); }
       };
-      image.onerror = () => { job.reject(new Error('Imagem indisponível')); activeImageLoads--; pumpImageQueue(); };
+      image.onerror = () => { job.reject(new Error('Imagem indisponível')); pendingImageSources.delete(job.src); activeImageLoads--; pumpImageQueue(); };
       image.src = job.src;
     }
   }
   function readyImage(src, priority = false) {
-    if (imageCache.has(src)) return imageCache.get(src);
+    if (imageCache.has(src)) {
+      if(priority){
+        const queued=imageQueue.findIndex(job=>job.src===src);
+        if(queued>=0){const [job]=imageQueue.splice(queued,1);job.priority=true;imageQueue.unshift(job);pumpImageQueue()}
+      }
+      return imageCache.get(src);
+    }
     let resolveJob, rejectJob;
     const promise = new Promise((resolve, reject) => { resolveJob = resolve; rejectJob = reject; });
     // Evita rejeições não observadas quando o usuário muda de caso rapidamente.
     promise.catch(() => {});
     imageCache.set(src, promise);
-    const job = {src, resolve: resolveJob, reject: rejectJob};
+    pendingImageSources.add(src);
+    const job = {src, priority, resolve: resolveJob, reject: rejectJob};
     if (priority) imageQueue.unshift(job);
     else imageQueue.push(job);
     pumpImageQueue();
@@ -1124,7 +1117,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const sources = [imageSource(currentCase), ...candidates.map(imageSource)];
     const keep = new Set(sources);
     // Não descarta a imagem atualmente em uso nem as promessas ativas.
-    for (const key of imageCache.keys()) if (!keep.has(key)) imageCache.delete(key);
+    for (const key of imageCache.keys()) if (!keep.has(key)&&!pendingImageSources.has(key)) imageCache.delete(key);
+    // Remove stale speculative jobs, settling every promise instead of losing it.
+    for(let i=imageQueue.length-1;i>=0;i--){
+      const job=imageQueue[i];if(job.priority||keep.has(job.src))continue;
+      imageQueue.splice(i,1);imageCache.delete(job.src);pendingImageSources.delete(job.src);job.reject(new Error('Pré-carregamento descartado'));
+    }
     for (const source of sources.slice(1)) readyImage(source).catch(() => {});
   }
   // Sons sintetizados curtos: nenhum arquivo de áudio extra ou requisição de rede.
@@ -1484,8 +1482,6 @@ document.addEventListener('DOMContentLoaded', () => {
     lastLibraryScene = librarySceneSnapshot();
     // Invalida carregamentos anteriores também quando o caso fica oculto/finaliza.
     ++imageRenderVersion;
-    clearTimeout(imageLoadingTimer);
-    loadingIndicator.hidden = true;
     document.dispatchEvent(new CustomEvent('cpof:trainer-current-case',{detail:{stage:pageSet,caseId:currentCase,completed}}));
     renderLastCaseInfo();
     renderCompetitiveSetup();
@@ -1507,6 +1503,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (skipBtn) skipBtn.hidden = completed || isOrderedTrainingMode();
 
     if (completed) {
+      loadingIndicator.hidden = true;
       imgEl.hidden = true;
       caseMask.hidden = true;
       const totalMs = completionTotalMs !== null ? completionTotalMs : (state.timerState.elapsed || 0);
@@ -1518,12 +1515,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     finalScreen.hidden = true;
     if (!currentCase){
+      loadingIndicator.hidden = true;
       if(imgEl){imgEl.src=unavailableImage('missing');imgEl.alt='Nenhum caso aprovado nesta biblioteca';imgEl.hidden=false}
       if(caseMoves)caseMoves.hidden=true;
       return
     }
 
     if (state.competitive.enabled && !caseVisible) {
+      loadingIndicator.hidden = true;
       imgEl.hidden = true;
       caseMask.hidden = false;
       nextBtn.textContent = 'Começar tentativa';
@@ -1540,18 +1539,12 @@ document.addEventListener('DOMContentLoaded', () => {
       : `${pageSet}/${currentCase}.png`;
     // Exibir somente imagens prontas e pertencentes ao caso atual.
     const version = ++imageRenderVersion;
-    clearTimeout(imageLoadingTimer);
-    loadingIndicator.hidden = true;
+    loadingIndicator.hidden = false;
     imgEl.hidden = true;
     const requestedCase = currentCase;
     const alt = variant?(variant.imageData?'Imagem da biblioteca: ':'Imagem indisponível para ')+(variant.name||variant.id):'Caso '+pageSet.toUpperCase()+' '+requestedCase;
     const imagePromise = readyImage(src, true);
     preloadAnother();
-    imageLoadingTimer = setTimeout(() => {
-      if (version === imageRenderVersion && !completed && currentCase === requestedCase && caseVisible) {
-        loadingIndicator.hidden = false;
-      }
-    }, 40);
     try {
       await imagePromise;
       if (version !== imageRenderVersion || currentCase !== requestedCase || completed) return;
@@ -1567,7 +1560,6 @@ document.addEventListener('DOMContentLoaded', () => {
       imgEl.hidden = false;
     } finally {
       if (version === imageRenderVersion) {
-        clearTimeout(imageLoadingTimer);
         loadingIndicator.hidden = true;
       }
     }
