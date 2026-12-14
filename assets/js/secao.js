@@ -338,6 +338,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let historyIndex = -1;
   let lastShown = null;
   let currentCase = null;
+  let trainerInitialized = false;
+  let lastLibraryScene = null;
   let caseVisible = true;
   let completed = false;
   let completionTotalMs = null;
@@ -1456,18 +1458,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Cache e servidor podem notificar antes de ready. Apenas init escolhe
+  // o primeiro caso; sincronizações posteriores preservam o caso válido.
+  function librarySceneSnapshot() {
+    const variant = currentCase ? currentLibraryVariant() : null;
+    return [currentCase, variant?.id, variant?.name, variant?.algorithm,
+      variant?.setup, variant?.imageData, variant?.originalFallback, variant?.missing];
+  }
   document.addEventListener('cpof:libraries-changed',()=>{
+    if(!trainerInitialized || completed)return;
     const allowed=publicAllowedIds();
     if(!allowed.includes(currentCase)){
-      if(allowed.length)setCurrentCase(allowed[0],true);
+      const fallback=unexcludedCases()[0]||null;
+      if(fallback)setCurrentCase(fallback,!state.competitive.enabled);
       else currentCase=null;
     }
+    const nextScene=librarySceneSnapshot();
+    if(lastLibraryScene && nextScene.every((value,index)=>value===lastLibraryScene[index]))return;
     renderCaseScene().catch(console.warn)
   });
   document.addEventListener('cpof:case-edited',event=>{
     if(event.detail?.stage===pageSet&&event.detail?.caseId===currentCase)renderCaseScene().catch(console.warn);
   });
   async function renderCaseScene() {
+    lastLibraryScene = librarySceneSnapshot();
     // Invalida carregamentos anteriores também quando o caso fica oculto/finaliza.
     ++imageRenderVersion;
     clearTimeout(imageLoadingTimer);
@@ -2632,6 +2646,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       first = pickNextCase();
     }
+    // Libera notificações somente após determinar o primeiro caso.
+    trainerInitialized = true;
     if (!first) {
       const fallback=unexcludedCases()[0]||null;
       if(!fallback){
