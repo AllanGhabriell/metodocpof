@@ -1259,7 +1259,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   const COACH_CAPTIONS={
     random:'Casos variados · dificuldade marcada por você',
-    sequential:'Aprendizado na ordem · sem avaliações ou repetições',
+    sequential:'Navegação circular · sem avaliações',
     competitive:'Tempo automático · consistência e repetições',
     adaptive:'Sessão personalizada · até 12 casos prioritários',
     review:'Pratique os casos recomendados · sem cobranças',
@@ -1289,7 +1289,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   const COACH_EXPLANATIONS={
     random:'Todos os casos da etapa em ordem variada. Fácil conclui o caso nesta sessão; Difícil mantém o caso pendente.',
-    sequential:'Aprenda os casos em ordem, com nome, algoritmo e setup abertos. Use Caso anterior e Próximo caso sem avaliações ou reforço automático.',
+    sequential:'Aprenda os casos em ordem, com nome, algoritmo e setup abertos. Avance do último caso para o primeiro ou volte do primeiro para o último, sem avaliações.',
     competitive:'O tempo mede seu desempenho. Casos lentos voltam mais vezes. Use Reconheci para separar reconhecimento e execução.',
     adaptive:'Sessão de até 12 casos escolhidos pelas dificuldades e revisões. Marque Fácil para concluir cada caso.',
     review:'Prioriza casos recomendados pelos intervalos de prática. Você resolve no cubo, sem tarefas atrasadas obrigatórias.',
@@ -1570,13 +1570,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (controlsRow) controlsRow.classList.toggle('single-next', state.competitive.enabled && !completed);
     prevBtn.hidden = completed || state.competitive.enabled;
     if (skipBtn) skipBtn.hidden = completed || orderedMode;
-    if (orderedMode) {
-      clampOrderedIndex();
-      const curIdx = Math.max(0, Number(state.orderedTraining.index) || 0);
-      prevBtn.disabled = completed || state.competitive.enabled || curIdx<=0;
-    } else {
-      prevBtn.disabled = historyIndex <= 0 || completed || state.competitive.enabled;
-    }
+    prevBtn.disabled = completed || state.competitive.enabled ||
+      (orderedMode ? !currentCase : historyIndex <= 0);
     const shouldShowRemaining = SESSION_MODES.has(currentTrainingMode()) || state.competitive.enabled || orderedMode;
     casesRemainingEl.hidden = !shouldShowRemaining;
 
@@ -1960,21 +1955,20 @@ document.addEventListener('DOMContentLoaded', () => {
     recognitionAt=null;recognitionElapsed=null;
   }
 
-  function advanceSequentialPractice(){
-    const list=orderedQueue();
-    state.orderedTraining.queue=list;
-    const index=list.indexOf(currentCase);
-    const position=index>=0?index:Math.max(0,Number(state.orderedTraining.index)||0);
-    const next=position+1;
-    state.orderedTraining.index=next;
-    if(next>=list.length){
-      // O sequencial é uma biblioteca navegável, não uma sessão de desempenho.
-      state.orderedTraining.index=0;
-      if(list.length){setCurrentCase(list[0],true);save();renderCaseScene();preloadAnother();showToast('Fim da lista · voltando ao primeiro caso')}
-      return;
-    }
-    setCurrentCase(list[next],true);
-    save();renderCaseScene();preloadAnother();
+  function moveSequentialCase(direction) {
+    const list = orderedQueue();
+    if (!list.length) return;
+    const index = list.indexOf(currentCase);
+    const position = index >= 0 ? index : (Number(state.orderedTraining.index) || 0);
+    const next = (position + direction + list.length) % list.length;
+    pushUndo(direction < 0 ? 'prev-ordered' : 'next-sequential');
+    stopCaseTimer();
+    state.orderedTraining.queue = list;
+    state.orderedTraining.index = next;
+    setCurrentCase(list[next], true);
+    save();
+    renderCaseScene();
+    preloadAnother();
   }
   function onDifficultCase(){
     if(completed||!currentCase||state.competitive.enabled||isOrderedTrainingMode())return;
@@ -2023,9 +2017,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (completed) return;
     if (isOrderedTrainingMode()) {
       // Navegação didática: não registra avaliações ou resoluções.
-      pushUndo('next-sequential');
-      stopPracticeTimer(true);
-      advanceSequentialPractice();
+      moveSequentialCase(1);
       return;
     }
     maybeAutoStartTimer();
@@ -2082,22 +2074,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (state.competitive.enabled) return;
     if (isOrderedTrainingMode()) {
       if (completed) return;
-      const list = orderedQueue();
-      const idx = list.indexOf(currentCase);
-      const curIdx = idx >= 0 ? idx : Math.max(0, Number(state.orderedTraining.index) || 0);
-      const prevIdx = curIdx - 1;
-      if (prevIdx < 0 || !list[prevIdx]) {
-        showToast('Não há caso anterior');
-        return;
-      }
-      pushUndo('prev-ordered');
-      stopCaseTimer();
-      state.orderedTraining.index = prevIdx;
-      state.orderedTraining.queue = list;
-      setCurrentCase(list[prevIdx], true);
-      save();
-      renderCaseScene();
-      preloadAnother();
+      moveSequentialCase(-1);
       return;
     }
     if (completed || historyIndex <= 0) {

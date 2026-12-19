@@ -68,7 +68,7 @@ test('first selection waits for only the active stage and founder permissions wh
  assert.ok(init.indexOf('first = pickNextCase()')<init.indexOf('trainerInitialized = true'));
  for(const stage of ['f2l','oll','pll']){
   const html=read('../../'+stage+'.html');
-  assert.match(html,/secao\.js\?v=5\.15/);
+  assert.match(html,/secao\.js\?v=5\.16/);
   assert.match(html,/library-trainer\.js\?v=5\.15/);
   assert.match(html,/<div id="trainer-image-loading" class="trainer-image-loading" role="status">/);
  }

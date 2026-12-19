@@ -135,12 +135,42 @@ test('random mode increases the chance of difficult cases without always showing
  assert.equal(coach.weightedPick('oll',['1','2','3','4'],'random',{recent:['1','2','3']}),'4');
 });
 
-test('sequential difficult cases are reinforced without counting skips as successful attempts',()=>{
+test('sequencial circula nos dois sentidos sem avaliar nem incluir casos excluídos',()=>{
  const trainer=read('assets/js/secao.js');
- assert.ok(trainer.includes("advanceSequentialPractice('hard')"));
- assert.ok(trainer.includes("advanceSequentialPractice('easy')"));
- assert.ok(trainer.includes("advanceSequentialPractice('skip')"));
- assert.ok(trainer.includes('if(outcome!==\'skip\'&&needsMorePractice(last))'));
+ const functions=['orderedQueue','moveSequentialCase','onResolveAdvance','onPreviousCase'].map(name=>{
+  const start=trainer.indexOf('  function '+name+'(');
+  assert.ok(start>=0);
+  return trainer.slice(start,trainer.indexOf('\n  }',start)+4);
+ });
+ const ids=['5','2','8','9'];
+ const context={
+  state:{competitive:{enabled:false},excluded:['2'],orderedTraining:{index:0}},
+  currentCase:'5',completed:false,CASE_ID_SET:new Set(ids),baseOrderedList:()=>ids,
+  isOrderedTrainingMode:()=>true,setCurrentCase:id=>{context.currentCase=id},
+  pushUndo(){},stopCaseTimer(){},save(){},renderCaseScene(){},preloadAnother(){}
+ };
+ runInNewContext(functions.join('\n'),context);
+ const {onResolveAdvance:next,onPreviousCase:prev,state}=context;
+ for(const [move,id,index] of [[prev,'9',2],[next,'5',0],[next,'8',1],[next,'9',2],[next,'5',0],[prev,'9',2],[prev,'8',1]]){
+  move();
+  assert.equal(context.currentCase,id);
+  assert.equal(state.orderedTraining.index,index);
+ }
+ state.excluded=['5','2','9'];
+ for(const move of [next,prev]){
+  move();
+  assert.equal(context.currentCase,'8');
+  assert.equal(state.orderedTraining.index,0);
+ }
+ state.excluded=ids;
+ context.currentCase=null;
+ next();
+ prev();
+ assert.equal(context.currentCase,null);
+});
+
+test('avaliações de dificuldade permanecem disponíveis fora do sequencial',()=>{
+ const trainer=read('assets/js/secao.js');
  assert.ok(trainer.includes("logCasePractice(caseId,elapsed,'hard')"));
  assert.ok(trainer.includes("logCasePractice(currentCase,elapsedMs,state.competitive.enabled?'completed':'easy')"));
  assert.ok(trainer.includes("['random','adaptive','review','focus'].includes(currentTrainingMode())"));
